@@ -276,3 +276,13 @@ class Database(ABC):
         select_callback: SelectCallbackImage | None = None,
     ) -> Image:
         """Rename a image."""
+
+    @abstractmethod
+    def rename_video(
+        self,
+        video_title: str,
+        new_title: str,
+        *,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> Video:
+        """Rename a video."""

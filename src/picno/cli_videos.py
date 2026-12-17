@@ -113,3 +113,18 @@ def unfavorite(
         select_callback=select_callback,
     )
     console.print(f'Removed the favorite flag for {len(videos)} videos')
+
+
+@videos.command(name='mv', help='Rename a video')
+@with_force_flag()
+def mv(
+    _force: bool,
+    ctx: Context,
+    old_title: str = Argument(help='Current title of the video'),
+    new_title: str = Argument(help='New title of the video'),
+) -> None:
+    """Rename a video."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(_force, console, 'title')
+    db.rename_video(old_title, new_title, select_callback=select_callback)
+    console.print(f'Renamed video "{old_title}" to "{new_title}"')

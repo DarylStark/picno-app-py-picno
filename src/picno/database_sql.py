@@ -25,7 +25,7 @@ from sqlmodel import (
 from sqlmodel.sql.expression import SelectOfScalar
 
 from picno.specs_labels import NameIsLabelSpec
-from picno.specs_videos import VideoSpecification
+from picno.specs_videos import NameIsVideoSpec, VideoSpecification
 
 from .database import (
     Database,
@@ -1159,3 +1159,30 @@ class DatabaseSql(Database):
             return rv[0]
 
         raise ImageDoesNotExistError(f'Image {image_title} not found')
+
+    @override
+    def rename_video(
+        self,
+        video_title: str,
+        new_title: str,
+        *,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> Video:
+        """Rename a video."""
+        try:
+            rv = self._update_resources(
+                Video,
+                {'title': new_title},
+                specification=NameIsVideoSpec(video_title, False),
+                select_callback=select_callback,
+                callback_before_updating=True,
+            )
+        except IntegrityError as exc:
+            raise ImageAlreadyExistsError(
+                f'A video named "{new_title}" already exists.'
+            ) from exc
+
+        if len(rv) == 1:
+            return rv[0]
+
+        raise ImageDoesNotExistError(f'Video {video_title} not found')

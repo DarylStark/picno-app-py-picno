@@ -1,16 +1,19 @@
 """Module with the `pico videos` options."""
 
-from typer import Context, Option, Typer
+from typer import Argument, Context, Option, Typer
 
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
+    create_update_confirm_callback,
     with_filters,
+    with_force_flag,
     with_sort_field,
 )
 from picno.cli_output import OutputFormatVideo
 from picno.database import SortField
 from picno.model import (
+    ResourceStatus,
     Video,
 )
 from picno.resource_filter import (
@@ -52,3 +55,23 @@ def ls(
             formatter.as_details(videos)
     else:
         console.print('[yellow]No videos match the filter[/yellow]')
+
+
+@videos.command(name='set-status', help='Set the status for videos')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def set_status(
+    _force: bool,
+    _filter: ResourceFilter[Video],
+    ctx: Context,
+    new_status: ResourceStatus = Argument(help='The status to set'),
+) -> None:
+    """Update video status."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(_force, console, 'title')
+    videos = db.set_video_status(
+        status=new_status,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Updated {len(videos)} videos')

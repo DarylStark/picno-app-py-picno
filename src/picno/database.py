@@ -16,6 +16,7 @@ from .specs_persons import PersonSpecification
 SelectCallbackLabel = Callable[[Sequence[Label]], bool]
 SelectCallbackPerson = Callable[[Sequence[Person]], bool]
 SelectCallbackImage = Callable[[Sequence[Image]], bool]
+SelectCallbackVideo = Callable[[Sequence[Video]], bool]
 
 
 class SortOrder(Enum):
@@ -195,6 +196,16 @@ class Database(ABC):
         select_callback: SelectCallbackImage | None = None,
     ) -> list[Image]:
         """Method to set the status of specific images."""
+
+    @abstractmethod
+    def set_video_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to set the status of specific videos."""
 
     @abstractmethod
     def add_label_to_images(

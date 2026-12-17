@@ -34,6 +34,7 @@ from .database import (
     SelectCallbackImage,
     SelectCallbackLabel,
     SelectCallbackPerson,
+    SelectCallbackVideo,
     SortField,
     SortOrder,
 )
@@ -987,6 +988,25 @@ class DatabaseSql(Database):
         """Method to set the status of specific images."""
         rv = self._update_resources(
             Image,
+            {'status': status},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+        return rv
+
+    @override
+    def set_video_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to set the status of specific videos."""
+        rv = self._update_resources(
+            Video,
             {'status': status},
             specification=specification,
             select_callback=select_callback,

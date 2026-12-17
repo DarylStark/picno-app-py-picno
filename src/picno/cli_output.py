@@ -268,6 +268,14 @@ class OutputFormatVideo(OutputFormat[Video]):
             Video,
             [
                 ModelField('ID', lambda image: image.id),
+                ModelField(
+                    'Status',
+                    lambda image: str(image.status.value).capitalize(),
+                ),
+                ModelField(
+                    ':glowing_star:',
+                    lambda image: ':glowing_star:' if image.favorite else '',
+                ),
                 ModelField('Title', lambda image: image.title),
                 ModelField('Physical path', lambda image: image.physical_path),
                 ModelField(

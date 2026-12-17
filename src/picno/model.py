@@ -273,7 +273,14 @@ class VideoQuality(Enum):
     VERY_HIGH = 'very_high'
 
 
-class Video(VideoExifData, Dimensions, FileResource, TableResource, table=True):
+class Video(
+    VideoExifData,
+    Dimensions,
+    FileResource,
+    MediaResource,
+    TableResource,
+    table=True,
+):
     """Model for a video file."""
 
     duration: float | None = None

@@ -241,6 +241,8 @@ class ProjectManager:
         if callback_scanning_done:
             callback_scanning_done(found_files)
 
+        found_files.sort(key=lambda f: str(f[0].resolve()))
+
         return found_files
 
     def _get_relative_path(self, file_path: Path) -> Path:

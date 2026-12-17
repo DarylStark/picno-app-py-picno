@@ -45,6 +45,10 @@ class ProjectNotInitializedError(CliError):
     """Exception when the project is not yet initialized."""
 
 
+class InvalidFileSizeError(CliError):
+    """Exception for invalid file sizes."""
+
+
 class DatabaseError(PicnoError):
     """Base class for database errors."""
 

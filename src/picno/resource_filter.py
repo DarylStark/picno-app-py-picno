@@ -15,6 +15,7 @@ from picno.model import (
     Label,
     Person,
     PersonLabelLink,
+    Video,
 )
 from picno.specs import (
     AllSpecification,
@@ -594,3 +595,11 @@ class ResourceFilterBuilderImage(ResourceFilterBuilder):
                 ),
             },
         )
+
+
+class ResourceFilterBuilderVideo(ResourceFilterBuilder):
+    """Convenience class for a filter builder for videos."""
+
+    def __init__(self) -> None:
+        """Call the base class with the correct values."""
+        super().__init__(Video)

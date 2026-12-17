@@ -258,6 +258,16 @@ class Database(ABC):
         """Set the favorite flag for specific images."""
 
     @abstractmethod
+    def set_favorite_for_videos(
+        self,
+        favorite: bool,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Set the favorite flag for specific videos."""
+
+    @abstractmethod
     def rename_image(
         self,
         image_title: str,

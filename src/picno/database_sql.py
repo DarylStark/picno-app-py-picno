@@ -1117,6 +1117,23 @@ class DatabaseSql(Database):
         )
 
     @override
+    def set_favorite_for_videos(
+        self,
+        favorite: bool,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Set the favorite flag for specific images."""
+        return self._update_resources(
+            Video,
+            {'favorite': favorite},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+    @override
     def rename_image(
         self,
         image_title: str,

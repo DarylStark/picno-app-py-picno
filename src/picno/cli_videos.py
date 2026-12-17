@@ -75,3 +75,41 @@ def set_status(
         select_callback=select_callback,
     )
     console.print(f'Updated {len(videos)} videos')
+
+
+@videos.command(name='favorite', help='Favorite specific videos')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def favorite(
+    _force: bool,
+    _filter: ResourceFilter[Video],
+    ctx: Context,
+) -> None:
+    """Favourite specific videos."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(_force, console, 'title')
+    videos = db.set_favorite_for_videos(
+        favorite=True,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Set {len(videos)} videos as favorite')
+
+
+@videos.command(name='unfavorite', help='Unfavorite specific videos')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def unfavorite(
+    _force: bool,
+    _filter: ResourceFilter[Video],
+    ctx: Context,
+) -> None:
+    """Unfavourite specific videos."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(_force, console, 'title')
+    videos = db.set_favorite_for_videos(
+        favorite=False,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Removed the favorite flag for {len(videos)} videos')

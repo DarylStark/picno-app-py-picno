@@ -25,6 +25,7 @@ from sqlmodel import (
 from sqlmodel.sql.expression import SelectOfScalar
 
 from picno.specs_labels import NameIsLabelSpec
+from picno.specs_videos import VideoSpecification
 
 from .database import (
     Database,
@@ -47,6 +48,7 @@ from .exceptions import (
     PersonDoesNotExistError,
     ResourceAlreadyExistsError,
     ResourceNotFoundError,
+    VideoAlreadyExistsError,
 )
 from .model import (
     Image,
@@ -59,6 +61,7 @@ from .model import (
     PersonLinkTable,
     ResourceStatus,
     TableResource,
+    Video,
 )
 from .specs import AndSpecification, NotSpecification, Specification
 from .specs_images import (
@@ -927,6 +930,27 @@ class DatabaseSql(Database):
         return return_list
 
     @override
+    def create_videos_from_objects(
+        self, videos: Sequence[Video]
+    ) -> list[Video]:
+        """Create and videos from a Video object."""
+        return_list: list[Video] = []
+        with Session(self._engine) as session:
+            for video in videos:
+                return_list.append(
+                    self._create_resource_with_session(session, video)
+                )
+
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                raise VideoAlreadyExistsError(
+                    'Video with this name already exists'
+                ) from exc
+        return return_list
+
+    @override
     def get_images(
         self,
         *,
@@ -934,9 +958,22 @@ class DatabaseSql(Database):
         options: Sequence[RetrieveOption] | None = None,
         sorting: Sequence[SortField] | None = None,
     ) -> list[Image]:
-        """Method to retrieve (a subset of) the labels in the database."""
+        """Method to retrieve (a subset of) the images in the database."""
         return self._get_resources(
             Image, specification=specification, options=options, sorting=sorting
+        )
+
+    @override
+    def get_videos(
+        self,
+        *,
+        specification: VideoSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Video]:
+        """Method to retrieve (a subset of) the videos in the database."""
+        return self._get_resources(
+            Video, specification=specification, options=options, sorting=sorting
         )
 
     @override

@@ -276,7 +276,7 @@ class VideoQuality(Enum):
 class Video(VideoExifData, Dimensions, FileResource, TableResource, table=True):
     """Model for a video file."""
 
-    duration: float
+    duration: float | None = None
     fps: float | None = None
     bitrate_in_bps: int | None = None
     video_codec: str | None = None

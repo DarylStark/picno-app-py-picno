@@ -3,6 +3,7 @@
 import hashlib
 from collections.abc import Callable
 from datetime import UTC, datetime
+from enum import Enum
 from fractions import Fraction
 from pathlib import Path
 
@@ -10,16 +11,23 @@ from PIL import ExifTags
 from PIL import Image as PilImage
 from PIL.TiffImagePlugin import IFDRational
 
+from picno.specs_videos import (
+    NameIsVideoSpec,
+    PathNameIsVideoSpec,
+    Sha256IsVideoSpec,
+)
+
 from .database import Database, RetrieveOption
 from .database_sql import DatabaseSql
 from .exceptions import (
     FileNotInDataDirectoryError,
     ImageFileNotFoundError,
     NotAvailableForManagedError,
+    VideoFileNotFoundError,
 )
 from .executor import Executor
 from .executor_run_command_list import create_run_command_list
-from .model import Image, ResourceStatus
+from .model import Image, ResourceStatus, Video
 from .project import Project, ProjectType
 from .specs_images import (
     ImageSpecification,
@@ -29,10 +37,17 @@ from .specs_images import (
 )
 
 ProgressCallbackStartScanning = Callable[[], None]
-ProgressCallbackDoneScanning = Callable[[list[Path]], None]
+ProgressCallbackDoneScanning = Callable[[list[tuple[Path, 'MediaType']]], None]
 ProgressCallbackProcessingImage = Callable[[int, int], None]
-ProgressCallbackSyncAddingStarting = Callable[[list[Image]], None]
-ProgressCallbackSyncAddingDone = Callable[[list[Image]], None]
+ProgressCallbackSyncAddingStarting = Callable[[list[Image | Video]], None]
+ProgressCallbackSyncAddingDone = Callable[[list[Image | Video]], None]
+
+
+class MediaType(Enum):
+    """The type of media that is found."""
+
+    IMAGE = 'image'
+    VIDEO = 'video'
 
 
 def _to_float(value: Fraction | tuple | IFDRational | None) -> float | None:
@@ -92,6 +107,32 @@ class ProjectManager:
     def database(self) -> Database:
         """Property to retrieve the database object."""
         return self._database
+
+    def get_video_object_from_file(self, file: Path) -> Video:
+        """Create a video object from a file."""
+        if not file.is_file():
+            raise VideoFileNotFoundError(
+                f'Video "{file.resolve()}" is not found'
+            )
+
+        video_obj = Video(physical_path=str(file), title=file.name)
+
+        # Get file details
+        filestat = file.stat()
+        video_obj.file_size = filestat.st_size
+        video_obj.modified_datetime = datetime.fromtimestamp(
+            filestat.st_mtime, tz=UTC
+        )
+        video_obj.first_index = datetime.now(tz=UTC)
+
+        sha256 = hashlib.sha256()
+        with file.open('rb') as in_file:
+            for chunk in iter(lambda: in_file.read(1024 * 1024), b''):
+                sha256.update(chunk)
+        sha256_hex = sha256.hexdigest()
+        video_obj.sha256 = sha256_hex
+
+        return video_obj
 
     def get_image_object_from_file(self, file: Path) -> Image:
         """Create a image object from a file."""
@@ -157,7 +198,7 @@ class ProjectManager:
         *,
         callback_scanning_starting: ProgressCallbackStartScanning | None = None,
         callback_scanning_done: ProgressCallbackDoneScanning | None = None,
-    ) -> list[Path]:
+    ) -> list[tuple[Path, MediaType]]:
         """Scan the data directory for the project.
 
         Returns a list of images and videos in the directory.
@@ -165,23 +206,37 @@ class ProjectManager:
         if callback_scanning_starting:
             callback_scanning_starting()
 
-        found_files: list[Path] = []
+        extensions: dict[str, MediaType] = {
+            '.jpg': MediaType.IMAGE,
+            '.jpeg': MediaType.IMAGE,
+            '.png': MediaType.IMAGE,
+            '.webp': MediaType.IMAGE,
+            '.asf': MediaType.VIDEO,
+            '.avi': MediaType.VIDEO,
+            '.divx': MediaType.VIDEO,
+            '.flv': MediaType.VIDEO,
+            '.m4v': MediaType.VIDEO,
+            '.mkv': MediaType.VIDEO,
+            '.mov': MediaType.VIDEO,
+            '.mp4': MediaType.VIDEO,
+            '.mpeg': MediaType.VIDEO,
+            '.mpg': MediaType.VIDEO,
+            '.webm': MediaType.VIDEO,
+            '.wmv': MediaType.VIDEO,
+        }
+
+        found_files: list[tuple[Path, MediaType]] = []
         for file_path in directory.rglob('*'):
+            extension = file_path.suffix.lower()
             if (
                 file_path.is_file()
-                and file_path.suffix.lower()
-                in {
-                    '.jpg',
-                    '.jpeg',
-                    '.png',
-                    '.webp',
-                }
+                and extension in extensions
                 and not any(
                     file_path.is_relative_to(ignore_path)
                     for ignore_path in self._structure.sync_ignore
                 )
             ):
-                found_files.append(file_path)
+                found_files.append((file_path, extensions[extension]))
 
         if callback_scanning_done:
             callback_scanning_done(found_files)
@@ -211,8 +266,21 @@ class ProjectManager:
             == 0
         )
 
-    def _is_existing_title(self, image: Image) -> bool:
-        """Check if a title is already in the database."""
+    def _is_new_video(self, image_path: Path) -> bool:
+        """Check if a video is new."""
+        return (
+            len(
+                self._database.get_videos(
+                    specification=PathNameIsVideoSpec(
+                        str(self._get_relative_path(image_path)), False
+                    )
+                )
+            )
+            == 0
+        )
+
+    def _is_existing_image_title(self, image: Image) -> bool:
+        """Check if a image title is already in the database."""
         if image.title is None:
             return False
         return (
@@ -224,7 +292,20 @@ class ProjectManager:
             > 0
         )
 
-    def _is_double_checksum(self, image: Image) -> bool:
+    def _is_existing_video_title(self, video: Video) -> bool:
+        """Check if a video title is already in the database."""
+        if video.title is None:
+            return False
+        return (
+            len(
+                self.database.get_videos(
+                    specification=NameIsVideoSpec(name=video.title)
+                )
+            )
+            > 0
+        )
+
+    def _is_double_image_checksum(self, image: Image) -> bool:
         """Check if a checksum is already in the database."""
         if image.sha256 is None:
             return False
@@ -237,6 +318,19 @@ class ProjectManager:
             > 0
         )
 
+    def _is_double_video_checksum(self, video: Video) -> bool:
+        """Check if a checksum is already in the database."""
+        if video.sha256 is None:
+            return False
+        return (
+            len(
+                self.database.get_videos(
+                    specification=Sha256IsVideoSpec(sha256=video.sha256)
+                )
+            )
+            > 0
+        )
+
     def _get_new_files_in_data_directory(
         self,
         *,
@@ -244,12 +338,12 @@ class ProjectManager:
         callback_scanning_done: ProgressCallbackDoneScanning | None = None,
         callback_processing_image: ProgressCallbackProcessingImage
         | None = None,
-    ) -> list[Image]:
+    ) -> list[Image | Video]:
         """Sync the media directory.
 
         Returns a list of new media items.
         """
-        new_data: list[Image] = []
+        new_data: list[Image | Video] = []
         all_media = self.scan_directory(
             self._structure.data_folder,
             callback_scanning_done=callback_scanning_done,
@@ -258,33 +352,64 @@ class ProjectManager:
 
         if callback_processing_image:
             callback_processing_image(len(all_media), 0)
-        added_titles: list[str] = []
-        added_sha256: list[str] = []
+        added_image_titles: list[str] = []
+        added_video_titles: list[str] = []
+        added_image_sha256: list[str] = []
+        added_video_sha256: list[str] = []
         for idx, media in enumerate(all_media):
-            if self._is_new_image(media):
-                image_obj = self.get_image_object_from_file(media)
-                image_obj.physical_file = self._get_relative_path(media)
+            media_path = media[0]
+            media_type = media[1]
+
+            if media_type == MediaType.IMAGE and self._is_new_image(media_path):
+                image_obj = self.get_image_object_from_file(media_path)
+                image_obj.physical_file = self._get_relative_path(media_path)
 
                 if (
-                    self._is_existing_title(image_obj)
-                    or image_obj.title in added_titles
+                    self._is_existing_image_title(image_obj)
+                    or image_obj.title in added_image_titles
                 ):
                     name_extension = (
                         f' - {datetime.now().strftime("%Y%m%d_%H%M%S")}-{idx}'
                     )
                     image_obj.title = (
-                        f'{media.stem}{name_extension}{media.suffix}'
+                        f'{media_path.stem}{name_extension}{media_path.suffix}'
                     )
 
                 if (
-                    self._is_double_checksum(image_obj)
-                    or image_obj.sha256 in added_sha256
+                    self._is_double_image_checksum(image_obj)
+                    or image_obj.sha256 in added_image_sha256
                 ):
                     image_obj.status = ResourceStatus.DOUBLE
 
-                added_titles.append(image_obj.title or '')
-                added_sha256.append(image_obj.sha256 or '')
+                added_image_titles.append(image_obj.title or '')
+                added_image_sha256.append(image_obj.sha256 or '')
                 new_data.append(image_obj)
+
+            if media_type == MediaType.VIDEO and self._is_new_video(media_path):
+                video_obj = self.get_video_object_from_file(media_path)
+                video_obj.physical_file = self._get_relative_path(media_path)
+
+                if (
+                    self._is_existing_video_title(video_obj)
+                    or video_obj.title in added_video_titles
+                ):
+                    name_extension = (
+                        f' - {datetime.now().strftime("%Y%m%d_%H%M%S")}-{idx}'
+                    )
+                    video_obj.title = (
+                        f'{media_path.stem}{name_extension}{media_path.suffix}'
+                    )
+
+                if (
+                    self._is_double_video_checksum(video_obj)
+                    or video_obj.sha256 in added_video_sha256
+                ):
+                    video_obj.status = ResourceStatus.DOUBLE
+
+                added_video_titles.append(video_obj.title or '')
+                added_video_sha256.append(video_obj.sha256 or '')
+                new_data.append(video_obj)
+
             if callback_processing_image:
                 callback_processing_image(len(all_media), idx + 1)
         return new_data
@@ -316,7 +441,16 @@ class ProjectManager:
 
         if callback_sync_adding_starting:
             callback_sync_adding_starting(files)
-        objects = self._database.create_images_from_objects(files)
+
+        image_objects = self._database.create_images_from_objects(
+            [image for image in files if isinstance(image, Image)]
+        )
+
+        video_objects = self._database.create_videos_from_objects(
+            [video for video in files if isinstance(video, Video)]
+        )
+
+        objects: list[Image | Video] = image_objects + video_objects
 
         if callback_sync_adding_done:
             callback_sync_adding_done(objects)

@@ -5,7 +5,8 @@ from pathlib import Path
 from rich.progress import Progress
 from typer import Context, Typer
 
-from picno.model import Image
+from picno.model import Image, Video
+from picno.project_manager import MediaType
 
 from .cli_context import get_initialized_project
 
@@ -27,7 +28,7 @@ def sync(ctx: Context) -> None:
         def cb_scan_start() -> None:
             progress_bar.update(scan_task, description='Scanning directory')
 
-        def cb_scan_done(files: list[Path]) -> None:
+        def cb_scan_done(files: list[tuple[Path, MediaType]]) -> None:
             progress_bar.update(
                 scan_task,
                 description=f'Found {len(files)} files',
@@ -38,7 +39,7 @@ def sync(ctx: Context) -> None:
         def cb_process(total: int, done: int) -> None:
             progress_bar.update(process_task, total=total, completed=done)
 
-        def cb_sync_adding_start(images: list[Image]) -> None:
+        def cb_sync_adding_start(images: list[Image | Video]) -> None:
             progress_bar.update(
                 sync_adding,
                 description='Syncing',
@@ -46,7 +47,7 @@ def sync(ctx: Context) -> None:
                 completed=0,
             )
 
-        def cb_sync_adding_done(images: list[Image]) -> None:
+        def cb_sync_adding_done(images: list[Image | Video]) -> None:
             progress_bar.update(
                 sync_adding,
                 completed=1,

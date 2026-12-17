@@ -13,6 +13,10 @@ class ImageFileNotFoundError(ProjectError):
     """Error for when a given image is not found."""
 
 
+class VideoFileNotFoundError(ProjectError):
+    """Error for when a given image is not found."""
+
+
 class FileNotInDataDirectoryError(ProjectError):
     """Error when a file is not in de data directory."""
 
@@ -78,6 +82,10 @@ class LabelDoesNotExistError(DatabaseError):
 
 
 class ImageAlreadyExistsError(DatabaseError):
+    """Exception when a Image is created that already exists."""
+
+
+class VideoAlreadyExistsError(DatabaseError):
     """Exception when a Image is created that already exists."""
 
 

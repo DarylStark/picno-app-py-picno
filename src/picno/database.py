@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 
-from .model import Image, Label, Person, ResourceStatus
+from picno.specs_videos import VideoSpecification
+
+from .model import Image, Label, Person, ResourceStatus, Video
 from .specs_images import ImageSpecification
 from .specs_labels import LabelSpecification
 from .specs_persons import PersonSpecification
@@ -159,6 +161,12 @@ class Database(ABC):
         """Create multiple images from mulitple image objects."""
 
     @abstractmethod
+    def create_videos_from_objects(
+        self, videos: Sequence[Video]
+    ) -> list[Video]:
+        """Create multiple videos from mulitple image objects."""
+
+    @abstractmethod
     def get_images(
         self,
         *,
@@ -166,7 +174,17 @@ class Database(ABC):
         options: Sequence[RetrieveOption] | None = None,
         sorting: Sequence[SortField] | None = None,
     ) -> list[Image]:
-        """Method to retrieve (a subset of) the labels in the database."""
+        """Method to retrieve (a subset of) the images in the database."""
+
+    @abstractmethod
+    def get_videos(
+        self,
+        *,
+        specification: VideoSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Video]:
+        """Method to retrieve (a subset of) the videos in the database."""
 
     @abstractmethod
     def set_image_status(

@@ -307,6 +307,8 @@ class ProjectManager:
 
     def _is_double_image_checksum(self, image: Image) -> bool:
         """Check if a checksum is already in the database."""
+        # TODO: Make a generic method for this so we can use one function for
+        #       both images and videos.
         if image.sha256 is None:
             return False
         return (
@@ -320,6 +322,8 @@ class ProjectManager:
 
     def _is_double_video_checksum(self, video: Video) -> bool:
         """Check if a checksum is already in the database."""
+        # TODO: Make a generic method for this so we can use one function for
+        #       both images and videos.
         if video.sha256 is None:
             return False
         return (

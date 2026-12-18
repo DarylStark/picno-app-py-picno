@@ -301,6 +301,17 @@ class OutputFormatVideo(OutputFormat[Video]):
                         and image.longitude is not None
                     ),
                 ),
+                ModelField(
+                    'Has location',
+                    lambda image: (
+                        image.latitude is not None
+                        and image.longitude is not None
+                    ),
+                ),
+                ModelField(
+                    'Scenes',
+                    lambda image: len(image.scenes),
+                ),
             ],
             console,
         )

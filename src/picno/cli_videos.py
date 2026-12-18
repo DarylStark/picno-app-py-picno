@@ -11,7 +11,7 @@ from picno.cli_helpers import (
     with_sort_field,
 )
 from picno.cli_output import OutputFormatVideo
-from picno.database import SortField
+from picno.database import RetrieveOption, SortField
 from picno.model import (
     ResourceStatus,
     Video,
@@ -44,6 +44,7 @@ def ls(
     videos = db.get_videos(
         specification=_filter.as_spec(),
         sorting=_sort,
+        options=[RetrieveOption.LOAD_VIDEO_SCENES],
     )
 
     formatter = OutputFormatVideo(console)

@@ -16,6 +16,19 @@
             "cwd": "${workspaceFolder}/tests/unmanaged_project",
             "python": "${workspaceFolder}/.venv/bin/python",
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Run app - unmanaged_project - videos ls",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "picno",
+            "args": [
+                "videos",
+                "ls"
+            ],
+            "cwd": "${workspaceFolder}/tests/unmanaged_project",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "console": "integratedTerminal"
         }
     ]
 }

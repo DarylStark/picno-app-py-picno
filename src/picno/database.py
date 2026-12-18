@@ -41,6 +41,7 @@ class RetrieveOption(Enum):
     LOAD_PERSON_LABELS = 1
     LOAD_IMAGE_LABELS = 2
     LOAD_IMAGE_PERSONS = 3
+    LOAD_VIDEO_SCENES = 4
 
 
 class Database(ABC):

@@ -61,6 +61,7 @@ from .model import (
     PersonLabelLink,
     PersonLinkTable,
     ResourceStatus,
+    Scene,
     TableResource,
     Video,
 )
@@ -125,6 +126,10 @@ class DatabaseSql(Database):
         if RetrieveOption.LOAD_IMAGE_PERSONS in options:
             retrieve_options.append(
                 selectinload(cast(InstrumentedAttribute, Image.persons))
+            )
+        if RetrieveOption.LOAD_VIDEO_SCENES in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Video.scenes))
             )
         return retrieve_options
 
@@ -938,6 +943,9 @@ class DatabaseSql(Database):
         return_list: list[Video] = []
         with Session(self._engine) as session:
             for video in videos:
+                if len(video.scenes) == 0:
+                    video.scenes = [Scene()]
+
                 return_list.append(
                     self._create_resource_with_session(session, video)
                 )

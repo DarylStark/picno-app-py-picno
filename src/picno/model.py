@@ -140,12 +140,20 @@ class Person(TableResource, table=True):
     )
 
 
-class Scene(TableResource):
+class Scene(TableResource, table=True):
     """Model for a scene in a video."""
 
-    title: str
-    start: float
-    end: float
+    video_id: int | None = Field(
+        default=None,
+        foreign_key='video.id',
+        ondelete='CASCADE',
+        nullable=False,
+    )
+    title: str | None = None
+    start: float | None = None
+    end: float | None = None
+
+    video: Video = Relationship(back_populates='scenes')
 
 
 class FileResource(SQLModel):
@@ -291,6 +299,11 @@ class Video(
     has_audio: bool = False
     audio_channels: int | None = None
     container_format: str | None = None
+
+    scenes: list[Scene] = Relationship(
+        back_populates='video',
+        cascade_delete=True,
+    )
 
     @computed_field
     @property

@@ -25,6 +25,7 @@ from sqlmodel import (
 from sqlmodel.sql.expression import SelectOfScalar
 
 from picno.specs_labels import NameIsLabelSpec
+from picno.specs_scenes import SceneSpecification
 from picno.specs_videos import NameIsVideoSpec, VideoSpecification
 
 from .database import (
@@ -130,6 +131,10 @@ class DatabaseSql(Database):
         if RetrieveOption.LOAD_VIDEO_SCENES in options:
             retrieve_options.append(
                 selectinload(cast(InstrumentedAttribute, Video.scenes))
+            )
+        if RetrieveOption.LOAD_SCENE_VIDEO in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Scene.video))
             )
         return retrieve_options
 
@@ -983,6 +988,19 @@ class DatabaseSql(Database):
         """Method to retrieve (a subset of) the videos in the database."""
         return self._get_resources(
             Video, specification=specification, options=options, sorting=sorting
+        )
+
+    @override
+    def get_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Scene]:
+        """Method to retrieve (a subset of) the scenes in the database."""
+        return self._get_resources(
+            Scene, specification=specification, options=options, sorting=sorting
         )
 
     @override

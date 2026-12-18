@@ -155,6 +155,13 @@ class Scene(TableResource, table=True):
 
     video: Video = Relationship(back_populates='scenes')
 
+    @property
+    def effective_title(self) -> str:
+        """Get the effective title for the scene."""
+        if self.title:
+            return f'{self.video.title} - {self.title}'
+        return self.video.title or '<no title>'
+
 
 class FileResource(SQLModel):
     """Base class for resources for files.

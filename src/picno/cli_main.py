@@ -14,6 +14,7 @@ from .cli_labels import labels
 from .cli_media import media
 from .cli_persons import persons
 from .cli_project import project
+from .cli_scenes import scenes
 from .cli_videos import videos
 from .exceptions import (
     CallbackAbortedError,
@@ -32,6 +33,7 @@ app.add_typer(persons)
 app.add_typer(media)
 app.add_typer(images)
 app.add_typer(videos)
+app.add_typer(scenes)
 
 
 @app.callback()

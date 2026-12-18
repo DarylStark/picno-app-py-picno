@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 
+from picno.specs_scenes import SceneSpecification
 from picno.specs_videos import VideoSpecification
 
-from .model import Image, Label, Person, ResourceStatus, Video
+from .model import Image, Label, Person, ResourceStatus, Scene, Video
 from .specs_images import ImageSpecification
 from .specs_labels import LabelSpecification
 from .specs_persons import PersonSpecification
@@ -42,6 +43,7 @@ class RetrieveOption(Enum):
     LOAD_IMAGE_LABELS = 2
     LOAD_IMAGE_PERSONS = 3
     LOAD_VIDEO_SCENES = 4
+    LOAD_SCENE_VIDEO = 5
 
 
 class Database(ABC):
@@ -187,6 +189,16 @@ class Database(ABC):
         sorting: Sequence[SortField] | None = None,
     ) -> list[Video]:
         """Method to retrieve (a subset of) the videos in the database."""
+
+    @abstractmethod
+    def get_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Scene]:
+        """Method to retrieve (a subset of) the scenes in the database."""
 
     @abstractmethod
     def set_image_status(

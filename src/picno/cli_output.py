@@ -13,7 +13,7 @@ from rich.table import Table
 from sqlmodel import SQLModel
 
 from picno.exceptions import InvalidFileSizeError
-from picno.model import Image, Label, Person, Video
+from picno.model import Image, Label, Person, Scene, Video
 
 
 @dataclass(frozen=True)
@@ -374,6 +374,32 @@ class OutputFormatVideo(OutputFormat[Video]):
 
         if location_details:
             details['location'] = location_details
+
+        return Details(title=title, subtitle=subtitle, details=details)
+
+
+class OutputFormatScene(OutputFormat[Scene]):
+    """Specific output formatter for scenes."""
+
+    def __init__(self, console: Console) -> None:
+        """Create the correct object."""
+        super().__init__(
+            Scene,
+            [
+                ModelField('ID', lambda image: image.id),
+                ModelField('Title', lambda image: image.effective_title),
+            ],
+            console,
+        )
+
+    @override
+    def _details(self, obj: Scene) -> Details:  # noqa: PLR0912
+        """Generate details for the details-view."""
+        # Titles
+        title = obj.title or ''
+        subtitle = obj.video.title
+
+        details: dict[str, dict[str, str]] = {}
 
         return Details(title=title, subtitle=subtitle, details=details)
 

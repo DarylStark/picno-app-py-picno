@@ -5,6 +5,7 @@ from enum import Enum
 from pathlib import Path
 
 from pydantic import BaseModel, computed_field, model_validator
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -142,6 +143,8 @@ class Person(TableResource, table=True):
 
 class Scene(TableResource, table=True):
     """Model for a scene in a video."""
+
+    __table_args__ = (UniqueConstraint('video_id', 'title'),)
 
     video_id: int | None = Field(
         default=None,

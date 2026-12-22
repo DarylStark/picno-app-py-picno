@@ -965,6 +965,27 @@ class DatabaseSql(Database):
         return return_list
 
     @override
+    def create_scenes_from_objects(
+        self, scenes: Sequence[Scene]
+    ) -> list[Scene]:
+        """Create multiple scenes from mulitple scene objects."""
+        return_list: list[Scene] = []
+        with Session(self._engine) as session:
+            for scene in scenes:
+                return_list.append(
+                    self._create_resource_with_session(session, scene)
+                )
+
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                raise ImageAlreadyExistsError(
+                    'Scene with this title already exists'
+                ) from exc
+        return return_list
+
+    @override
     def get_images(
         self,
         *,

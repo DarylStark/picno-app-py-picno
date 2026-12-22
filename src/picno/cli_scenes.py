@@ -1,6 +1,6 @@
 """Module with the `pico scenes` options."""
 
-from typer import Context, Option, Typer
+from typer import Argument, BadParameter, Context, Option, Typer
 
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
@@ -22,6 +22,24 @@ from .cli_context import get_initialized_project
 
 scenes = Typer(name='scenes', help='Scene management')
 filter_gen = CliFilterArgGenerator(ResourceFilterBuilderScene())
+
+
+def _timepoint_to_seconds(value: str | None) -> float | None:
+    if value is None:
+        return None
+
+    parts = value.split(':')
+    if len(parts) != 3 or any(
+        len(part) != 2 or not part.isascii() or not part.isdigit()
+        for part in parts
+    ):
+        raise BadParameter('Timepoint must be in hh:mm:ss format')
+
+    hours, minutes, seconds = (int(part) for part in parts)
+    if minutes > 59 or seconds > 59:
+        raise BadParameter('Minutes and seconds must be between 00 and 59')
+
+    return float(hours * 3600 + minutes * 60 + seconds)
 
 
 @scenes.command(name='ls', help='List scenes')
@@ -53,3 +71,32 @@ def ls(
             formatter.as_details(scenes)
     else:
         console.print('[yellow]No scenes match the filter[/yellow]')
+
+
+@scenes.command(name='add', help='Add scenes')
+def add(
+    ctx: Context,
+    video_id: int = Argument(
+        help='The ID of the video to attach the scene too'
+    ),
+    title: str = Argument(help='The title for the scene'),
+    starttime: str | None = Option(
+        default=None, help='The start timepoint in hh:mm:ss format'
+    ),
+    endtime: str | None = Option(
+        default=None, help='The end timepoint in hh:mm:ss format'
+    ),
+) -> None:
+    """Add a scene to the database."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    scenes = db.create_scenes_from_objects(
+        [
+            Scene(
+                video_id=video_id,
+                title=title,
+                start=_timepoint_to_seconds(starttime),
+                end=_timepoint_to_seconds(endtime),
+            )
+        ]
+    )
+    console.print(f'Created {len(scenes)} scenes')

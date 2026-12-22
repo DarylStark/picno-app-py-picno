@@ -171,6 +171,12 @@ class Database(ABC):
         """Create multiple videos from mulitple image objects."""
 
     @abstractmethod
+    def create_scenes_from_objects(
+        self, scenes: Sequence[Scene]
+    ) -> list[Scene]:
+        """Create multiple scenes from mulitple scene objects."""
+
+    @abstractmethod
     def get_images(
         self,
         *,

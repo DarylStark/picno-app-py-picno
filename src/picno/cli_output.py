@@ -16,6 +16,16 @@ from picno.exceptions import InvalidFileSizeError
 from picno.model import Image, Label, Person, Scene, Video
 
 
+def _format_timepoint(seconds: float | None) -> str | None:
+    if seconds is None:
+        return None
+
+    sign = '-' if seconds < 0 else ''
+    hours, remainder = divmod(int(abs(seconds)), 3600)
+    minutes, seconds_remainder = divmod(remainder, 60)
+    return f'{sign}{hours:02}:{minutes:02}:{seconds_remainder:02}'
+
+
 @dataclass(frozen=True)
 class ModelField[SqlTable: SQLModel]:
     """Column for a table."""
@@ -387,7 +397,16 @@ class OutputFormatScene(OutputFormat[Scene]):
             Scene,
             [
                 ModelField('ID', lambda image: image.id),
-                ModelField('Title', lambda image: image.effective_title),
+                ModelField('Video ID', lambda image: image.video_id),
+                ModelField('Video title', lambda image: image.video.title),
+                ModelField('Title', lambda image: image.title),
+                ModelField(
+                    'Effective title', lambda image: image.effective_title
+                ),
+                ModelField(
+                    'Start', lambda scene: _format_timepoint(scene.start)
+                ),
+                ModelField('End', lambda scene: _format_timepoint(scene.end)),
             ],
             console,
         )

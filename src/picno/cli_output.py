@@ -397,6 +397,14 @@ class OutputFormatScene(OutputFormat[Scene]):
             Scene,
             [
                 ModelField('ID', lambda image: image.id),
+                ModelField(
+                    'Status',
+                    lambda image: str(image.status.value).capitalize(),
+                ),
+                ModelField(
+                    ':glowing_star:',
+                    lambda image: ':glowing_star:' if image.favorite else '',
+                ),
                 ModelField('Video ID', lambda image: image.video_id),
                 ModelField('Video title', lambda image: image.video.title),
                 ModelField('Title', lambda image: image.title),

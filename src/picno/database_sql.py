@@ -35,6 +35,7 @@ from .database import (
     SelectCallbackImage,
     SelectCallbackLabel,
     SelectCallbackPerson,
+    SelectCallbackScene,
     SelectCallbackVideo,
     SortField,
     SortOrder,
@@ -1044,6 +1045,25 @@ class DatabaseSql(Database):
         return rv
 
     @override
+    def set_scene_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the status of specific scenes."""
+        rv = self._update_resources(
+            Scene,
+            {'status': status},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+        return rv
+
+    @override
     def set_video_status(
         self,
         status: ResourceStatus,
@@ -1174,6 +1194,23 @@ class DatabaseSql(Database):
         """Set the favorite flag for specific images."""
         return self._update_resources(
             Video,
+            {'favorite': favorite},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+    @override
+    def set_favorite_for_scenes(
+        self,
+        favorite: bool,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the favorite flag for specific scenes."""
+        return self._update_resources(
+            Scene,
             {'favorite': favorite},
             specification=specification,
             select_callback=select_callback,

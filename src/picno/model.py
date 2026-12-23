@@ -23,6 +23,13 @@ class TableResource(SQLModel):
     id: int | None = Field(default=None, primary_key=True, unique=True)
 
 
+class MediaResource(BaseModel):
+    """Base class for media items."""
+
+    status: ResourceStatus = ResourceStatus.NEW
+    favorite: bool = False
+
+
 class LabelLinkTable(SQLModel):
     """Base class for tables that link to labels."""
 
@@ -141,7 +148,7 @@ class Person(TableResource, table=True):
     )
 
 
-class Scene(TableResource, table=True):
+class Scene(MediaResource, TableResource, table=True):
     """Model for a scene in a video."""
 
     __table_args__ = (UniqueConstraint('video_id', 'title'),)
@@ -249,13 +256,6 @@ class ImageExifData(BaseExifData):
 
 class VideoExifData(BaseExifData):
     """Base model for Exif Data for videos."""
-
-
-class MediaResource(BaseModel):
-    """Base class for media items."""
-
-    status: ResourceStatus = ResourceStatus.NEW
-    favorite: bool = False
 
 
 class Image(

@@ -5,12 +5,15 @@ from typer import Argument, BadParameter, Context, Option, Typer
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
+    create_update_confirm_callback,
     with_filters,
+    with_force_flag,
     with_sort_field,
 )
 from picno.cli_output import OutputFormatScene
 from picno.database import RetrieveOption, SortField
 from picno.model import (
+    ResourceStatus,
     Scene,
 )
 from picno.resource_filter import (
@@ -100,3 +103,67 @@ def add(
         ]
     )
     console.print(f'Created {len(scenes)} scenes')
+
+
+@scenes.command(name='set-status', help='Set the status for scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def set_status(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    new_status: ResourceStatus = Argument(help='The status to set'),
+) -> None:
+    """Update scene status."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.set_scene_status(
+        status=new_status,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Updated {len(scenes)} scenes')
+
+
+@scenes.command(name='favorite', help='Favorite specific scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def favorite(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+) -> None:
+    """List the scenes in the database."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.set_favorite_for_scenes(
+        favorite=True,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Set {len(scenes)} scenes as favorite')
+
+
+@scenes.command(name='unfavorite', help='Unfavorite specific scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def unfavorite(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+) -> None:
+    """List the scenes in the database."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.set_favorite_for_scenes(
+        favorite=False,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Removed the favorite flag for {len(scenes)} scenes')

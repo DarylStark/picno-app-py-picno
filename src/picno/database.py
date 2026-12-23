@@ -18,6 +18,7 @@ SelectCallbackLabel = Callable[[Sequence[Label]], bool]
 SelectCallbackPerson = Callable[[Sequence[Person]], bool]
 SelectCallbackImage = Callable[[Sequence[Image]], bool]
 SelectCallbackVideo = Callable[[Sequence[Video]], bool]
+SelectCallbackScene = Callable[[Sequence[Scene]], bool]
 
 
 class SortOrder(Enum):
@@ -217,6 +218,16 @@ class Database(ABC):
         """Method to set the status of specific images."""
 
     @abstractmethod
+    def set_scene_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the status of specific scenes."""
+
+    @abstractmethod
     def set_video_status(
         self,
         status: ResourceStatus,
@@ -285,6 +296,16 @@ class Database(ABC):
         select_callback: SelectCallbackVideo | None = None,
     ) -> list[Video]:
         """Set the favorite flag for specific videos."""
+
+    @abstractmethod
+    def set_favorite_for_scenes(
+        self,
+        favorite: bool,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the favorite flag for specific scenes."""
 
     @abstractmethod
     def rename_image(

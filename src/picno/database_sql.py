@@ -507,7 +507,10 @@ class DatabaseSql(Database):
             for resource in resources:
                 for field, value in new_data.items():
                     setattr(resource, field, value)
-                    if session.is_modified(resource):
+                    if (
+                        session.is_modified(resource)
+                        and resource not in updated_resources
+                    ):
                         updated_resources.append(resource)
 
             if (

@@ -181,6 +181,15 @@ class Database(ABC):
         """Create multiple videos from mulitple image objects."""
 
     @abstractmethod
+    def delete_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> int:
+        """Delete scenes matching a specification."""
+
+    @abstractmethod
     def create_scenes_from_objects(
         self, scenes: Sequence[Scene]
     ) -> list[Scene]:

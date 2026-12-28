@@ -978,6 +978,18 @@ class DatabaseSql(Database):
         return return_list
 
     @override
+    def delete_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> int:
+        """Delete scenes matching a specification."""
+        return self._delete_resources(
+            Scene, specification=specification, select_callback=select_callback
+        )
+
+    @override
     def create_scenes_from_objects(
         self, scenes: Sequence[Scene]
     ) -> list[Scene]:
@@ -1023,9 +1035,13 @@ class DatabaseSql(Database):
             )
 
         for title in titles:
+            scene_title = title or None
             scenes.append(
                 Scene(
-                    video_id=video_id, title=title, start=starttime, end=endtime
+                    video_id=video_id,
+                    title=scene_title,
+                    start=starttime,
+                    end=endtime,
                 )
             )
         return self.create_scenes_from_objects(scenes)

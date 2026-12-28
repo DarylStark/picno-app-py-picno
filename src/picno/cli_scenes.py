@@ -5,6 +5,7 @@ from typer import Argument, BadParameter, Context, Option, Typer
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
+    create_delete_confirm_callback,
     create_update_confirm_callback,
     with_filters,
     with_force_flag,
@@ -219,3 +220,23 @@ def set_time(
         select_callback=select_callback,
     )
     console.print(f'Updated the timestamp for {len(scenes)} scenes')
+
+
+@scenes.command(name='rm', help='Delete a scene')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def rm(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+) -> None:
+    """Delete a scene."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_delete_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    labels = db.delete_scenes(
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Deleted {labels} labels')

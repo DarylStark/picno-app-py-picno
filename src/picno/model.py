@@ -241,6 +241,16 @@ class Scene(MediaResource, TableResource, table=True):
             return f'{self.video.title} - {self.title}'
         return self.video.title or '<no title>'
 
+    @hybrid_property
+    def video_title(self) -> str:
+        """Get the video title for the scene."""
+        return self.video.title or '<no title>'
+
+    @hybrid_property
+    def physical_path(self) -> str:
+        """Get the physical path for the video of the scene."""
+        return self.video.physical_path
+
     @effective_title.inplace.expression
     @classmethod
     def _effective_title_expression(cls) -> ColumnElement[str]:
@@ -261,6 +271,28 @@ class Scene(MediaResource, TableResource, table=True):
                 func.nullif(video_title, ''),
                 literal('<no title>'),
             ),
+        )
+
+    @video_title.inplace.expression
+    @classmethod
+    def _video_title_expression(cls) -> ColumnElement[str]:
+        video_title = (
+            select(col(Video.title))
+            .where(col(Video.id) == col(cls.video_id))
+            .scalar_subquery()
+        )
+        return func.coalesce(
+            func.nullif(video_title, ''),
+            literal('<no title>'),
+        )
+
+    @physical_path.inplace.expression
+    @classmethod
+    def _physical_path_expression(cls) -> ColumnElement[str]:
+        return (
+            select(col(Video.physical_path))
+            .where(col(Video.id) == col(cls.video_id))
+            .scalar_subquery()
         )
 
 

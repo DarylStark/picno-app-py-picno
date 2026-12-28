@@ -139,7 +139,7 @@ class FieldIsSpecification[SqlTable: SQLModel, ValueType](
     def as_sql(self) -> ColumnElement[bool]:
         """Return the query for the specification."""
         field = getattr(self._model, self._field_name)
-        return col(field) == self._expected_value
+        return field == self._expected_value
 
 
 class RelationshipSpec[
@@ -311,15 +311,15 @@ class StrSpecification[SqlTable: SQLModel](Specification[SqlTable]):
         """Return the query for the specification."""
         field = getattr(self._model, self._field)
         if not self._case_sensitive:
-            return col(field).ilike(self._value)
-        return col(field) == self._value
+            return field.ilike(self._value)
+        return field == self._value
 
     def _as_sql_not_exact(self) -> ColumnElement[bool]:
         """Return the query for the specification."""
         field = getattr(self._model, self._field)
         if not self._case_sensitive:
-            return col(field).ilike(f'%{self._value}%')
-        return col(field).contains(self._value)
+            return field.ilike(f'%{self._value}%')
+        return field.contains(self._value)
 
     @override
     def as_sql(self) -> ColumnElement[bool]:

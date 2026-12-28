@@ -115,7 +115,7 @@ class ProjectManager:
                 f'Video "{file.resolve()}" is not found'
             )
 
-        video_obj = Video(physical_path=str(file), title=file.name)
+        video_obj = Video(physical_path=str(file), title=file.stem)
 
         # Get file details
         filestat = file.stat()
@@ -141,7 +141,7 @@ class ProjectManager:
                 f'Image "{file.resolve()}" is not found'
             )
 
-        image_obj = Image(physical_path=str(file), title=file.name)
+        image_obj = Image(physical_path=str(file), title=file.stem)
 
         # Get file details
         filestat = file.stat()
@@ -377,9 +377,7 @@ class ProjectManager:
                     name_extension = (
                         f' - {datetime.now().strftime("%Y%m%d_%H%M%S")}-{idx}'
                     )
-                    image_obj.title = (
-                        f'{media_path.stem}{name_extension}{media_path.suffix}'
-                    )
+                    image_obj.title = f'{media_path.stem}{name_extension}'
 
                 if (
                     self._is_double_image_checksum(image_obj)
@@ -402,9 +400,7 @@ class ProjectManager:
                     name_extension = (
                         f' - {datetime.now().strftime("%Y%m%d_%H%M%S")}-{idx}'
                     )
-                    video_obj.title = (
-                        f'{media_path.stem}{name_extension}{media_path.suffix}'
-                    )
+                    video_obj.title = f'{media_path.stem}{name_extension}'
 
                 if (
                     self._is_double_video_checksum(video_obj)

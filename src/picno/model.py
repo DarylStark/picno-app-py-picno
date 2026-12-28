@@ -94,6 +94,32 @@ class ImagePersonLink(PersonLinkTable, SQLModel, table=True):
     )
 
 
+class SceneLabelLink(LabelLinkTable, SQLModel, table=True):
+    """Link model for Scenes and Labels."""
+
+    __tablename__ = 'scene_label_link'
+
+    scene_id: int | None = Field(
+        default=None,
+        foreign_key='scene.id',
+        primary_key=True,
+        ondelete='CASCADE',
+    )
+
+
+class ScenePersonLink(PersonLinkTable, SQLModel, table=True):
+    """Link model for Scenes and Persons."""
+
+    __tablename__ = 'scene_person_link'
+
+    scene_id: int | None = Field(
+        default=None,
+        foreign_key='scene.id',
+        primary_key=True,
+        ondelete='CASCADE',
+    )
+
+
 class Label(TableResource, table=True):
     """Model for a label.
 
@@ -111,6 +137,11 @@ class Label(TableResource, table=True):
     images: list[Image] = Relationship(
         back_populates='labels',
         link_model=ImageLabelLink,
+    )
+
+    scenes: list[Scene] = Relationship(
+        back_populates='labels',
+        link_model=SceneLabelLink,
     )
 
     @computed_field
@@ -150,6 +181,11 @@ class Person(TableResource, table=True):
         link_model=ImagePersonLink,
     )
 
+    scenes: list[Scene] = Relationship(
+        back_populates='persons',
+        link_model=ScenePersonLink,
+    )
+
 
 class Scene(MediaResource, TableResource, table=True):
     """Model for a scene in a video."""
@@ -169,6 +205,16 @@ class Scene(MediaResource, TableResource, table=True):
     end: float | None = None
 
     video: Video = Relationship(back_populates='scenes')
+
+    labels: list[Label] = Relationship(
+        back_populates='scenes',
+        link_model=SceneLabelLink,
+    )
+
+    persons: list[Person] = Relationship(
+        back_populates='scenes',
+        link_model=ScenePersonLink,
+    )
 
     @hybrid_property
     def effective_title(self) -> str:

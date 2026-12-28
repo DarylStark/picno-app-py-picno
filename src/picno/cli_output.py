@@ -415,6 +415,19 @@ class OutputFormatScene(OutputFormat[Scene]):
                     'Start', lambda scene: _format_timepoint(scene.start)
                 ),
                 ModelField('End', lambda scene: _format_timepoint(scene.end)),
+                ModelField(
+                    'Labels',
+                    lambda image: (
+                        ', '.join([label.name for label in image.labels]) or ''
+                    ),
+                ),
+                ModelField(
+                    'Persons',
+                    lambda image: (
+                        ', '.join([person.name for person in image.persons])
+                        or ''
+                    ),
+                ),
             ],
             console,
         )

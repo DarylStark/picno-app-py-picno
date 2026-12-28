@@ -25,7 +25,11 @@ from sqlmodel import (
 from sqlmodel.sql.expression import SelectOfScalar
 
 from picno.specs_labels import NameIsLabelSpec
-from picno.specs_scenes import SceneSpecification
+from picno.specs_scenes import (
+    HasLabelSceneSpec,
+    HasPersonSceneSpec,
+    SceneSpecification,
+)
 from picno.specs_videos import (
     IdIsVideoSpec,
     NameIsVideoSpec,
@@ -73,6 +77,8 @@ from .model import (
     PersonLinkTable,
     ResourceStatus,
     Scene,
+    SceneLabelLink,
+    ScenePersonLink,
     TableResource,
     Video,
 )
@@ -145,6 +151,14 @@ class DatabaseSql(Database):
         if RetrieveOption.LOAD_SCENE_VIDEO in options:
             retrieve_options.append(
                 selectinload(cast(InstrumentedAttribute, Scene.video))
+            )
+        if RetrieveOption.LOAD_SCENE_LABELS in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Scene.labels))
+            )
+        if RetrieveOption.LOAD_SCENE_PERSONS in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Scene.persons))
             )
         return retrieve_options
 
@@ -1374,3 +1388,87 @@ class DatabaseSql(Database):
             return rv[0]
 
         raise ImageDoesNotExistError(f'Video {video_title} not found')
+
+    @override
+    def add_label_to_scenes(
+        self,
+        label: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to add a label to a scenes."""
+        return self._add_label_to_resource(
+            Scene,
+            SceneLabelLink,
+            'scene_id',
+            label,
+            specification=self._build_composite_specification(
+                NotSpecification(HasLabelSceneSpec(label_name=label)),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def add_person_to_scenes(
+        self,
+        person: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to add a person to a scene."""
+        return self._add_person_to_resource(
+            Scene,
+            ScenePersonLink,
+            'scene_id',
+            person,
+            specification=self._build_composite_specification(
+                NotSpecification(HasPersonSceneSpec(person_name=person)),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def remove_label_from_scenes(
+        self,
+        label: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to remove a label from scenes."""
+        return self._remove_label_from_resource(
+            Scene,
+            SceneLabelLink,
+            'scene_id',
+            label,
+            specification=self._build_composite_specification(
+                HasLabelSceneSpec(label_name=label),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def remove_person_from_scenes(
+        self,
+        person: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to remove a person from scenes."""
+        return self._remove_person_from_resource(
+            Scene,
+            ScenePersonLink,
+            'scene_id',
+            person,
+            specification=self._build_composite_specification(
+                HasPersonSceneSpec(person_name=person),
+                specification,
+            ),
+            select_callback=select_callback,
+        )

@@ -6,6 +6,8 @@ from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
     create_delete_confirm_callback,
+    create_label_confirm_callback,
+    create_unlabel_confirm_callback,
     create_update_confirm_callback,
     with_filters,
     with_force_flag,
@@ -63,7 +65,11 @@ def ls(
     scenes = db.get_scenes(
         specification=_filter.as_spec(),
         sorting=_sort,
-        options=[RetrieveOption.LOAD_SCENE_VIDEO],
+        options=[
+            RetrieveOption.LOAD_SCENE_VIDEO,
+            RetrieveOption.LOAD_SCENE_LABELS,
+            RetrieveOption.LOAD_SCENE_PERSONS,
+        ],
     )
 
     formatter = OutputFormatScene(console)
@@ -283,3 +289,91 @@ def remove_title(
         select_callback=select_callback,
     )
     console.print(f'Updated {len(labels)} labels')
+
+
+@scenes.command(name='label', help='Label specific scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def label(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    label_name: str = Argument(help='The name of the label to add'),
+) -> None:
+    """Add a label to scenes."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_label_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.add_label_to_scenes(
+        label_name,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Added label "{label_name}" to {len(scenes)} scenes')
+
+
+@scenes.command(name='unlabel', help='Unlabel specific scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def unlabel(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    label_name: str = Argument(help='The name of the label to remove'),
+) -> None:
+    """Remove a label from scenes."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_unlabel_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.remove_label_from_scenes(
+        label_name,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Removed label "{label_name}" from {len(scenes)} scenes')
+
+
+@scenes.command(name='tag-person', help='Tag a person for specific scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def tag_person(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    person_name: str = Argument(help='The name of the person to tag'),
+) -> None:
+    """Add a person to images."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.add_person_to_scenes(
+        person_name,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Added person "{person_name}" to {len(scenes)} scenes')
+
+
+@scenes.command(name='untag-person', help='Untag a person from specific scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def untag_person(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    person_name: str = Argument(help='The name of the person to untag'),
+) -> None:
+    """Remove a person from images."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.remove_person_from_scenes(
+        person_name,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Removed person "{person_name}" from {len(scenes)} scenes')

@@ -5,6 +5,8 @@ from typer import Argument, Context, Option, Typer
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
+    create_label_confirm_callback,
+    create_unlabel_confirm_callback,
     create_update_confirm_callback,
     with_filters,
     with_force_flag,
@@ -44,7 +46,10 @@ def ls(
     videos = db.get_videos(
         specification=_filter.as_spec(),
         sorting=_sort,
-        options=[RetrieveOption.LOAD_VIDEO_SCENES],
+        options=[
+            RetrieveOption.LOAD_VIDEO_SCENES,
+            RetrieveOption.LOAD_VIDEO_LABELS,
+        ],
     )
 
     formatter = OutputFormatVideo(console)
@@ -129,3 +134,43 @@ def mv(
     select_callback = create_update_confirm_callback(_force, console, 'title')
     db.rename_video(old_title, new_title, select_callback=select_callback)
     console.print(f'Renamed video "{old_title}" to "{new_title}"')
+
+
+@videos.command(name='label', help='Label specific videos')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def label(
+    _force: bool,
+    _filter: ResourceFilter[Video],
+    ctx: Context,
+    label_name: str = Argument(help='The name of the label to add'),
+) -> None:
+    """Add a label to scenes."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_label_confirm_callback(_force, console, 'title')
+    videos = db.add_label_to_videos(
+        label_name,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Added label "{label_name}" to {len(videos)} videos')
+
+
+@videos.command(name='unlabel', help='Unlabel specific videos')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def unlabel(
+    _force: bool,
+    _filter: ResourceFilter[Video],
+    ctx: Context,
+    label_name: str = Argument(help='The name of the label to remove'),
+) -> None:
+    """Remove a label from scenes."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_unlabel_confirm_callback(_force, console, 'title')
+    videos = db.remove_label_from_videos(
+        label_name,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Removed label "{label_name}" from {len(videos)} videos')

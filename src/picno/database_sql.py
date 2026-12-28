@@ -31,6 +31,7 @@ from picno.specs_scenes import (
     SceneSpecification,
 )
 from picno.specs_videos import (
+    HasLabelVideoSpec,
     IdIsVideoSpec,
     NameIsVideoSpec,
     VideoSpecification,
@@ -81,6 +82,7 @@ from .model import (
     ScenePersonLink,
     TableResource,
     Video,
+    VideoLabelLink,
 )
 from .specs import AndSpecification, NotSpecification, Specification
 from .specs_images import (
@@ -147,6 +149,10 @@ class DatabaseSql(Database):
         if RetrieveOption.LOAD_VIDEO_SCENES in options:
             retrieve_options.append(
                 selectinload(cast(InstrumentedAttribute, Video.scenes))
+            )
+        if RetrieveOption.LOAD_VIDEO_LABELS in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Video.labels))
             )
         if RetrieveOption.LOAD_SCENE_VIDEO in options:
             retrieve_options.append(
@@ -1468,6 +1474,48 @@ class DatabaseSql(Database):
             person,
             specification=self._build_composite_specification(
                 HasPersonSceneSpec(person_name=person),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def remove_label_from_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to remove a label from scenes."""
+        return self._remove_label_from_resource(
+            Video,
+            VideoLabelLink,
+            'video_id',
+            label,
+            specification=self._build_composite_specification(
+                HasLabelVideoSpec(label_name=label),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def add_label_to_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to add a label to a scenes."""
+        return self._add_label_to_resource(
+            Video,
+            VideoLabelLink,
+            'video_id',
+            label,
+            specification=self._build_composite_specification(
+                NotSpecification(HasLabelVideoSpec(label_name=label)),
                 specification,
             ),
             select_callback=select_callback,

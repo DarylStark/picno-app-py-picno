@@ -94,6 +94,19 @@ class ImagePersonLink(PersonLinkTable, SQLModel, table=True):
     )
 
 
+class VideoLabelLink(LabelLinkTable, SQLModel, table=True):
+    """Link model for Videos and Labels."""
+
+    __tablename__ = 'video_label_link'
+
+    video_id: int | None = Field(
+        default=None,
+        foreign_key='video.id',
+        primary_key=True,
+        ondelete='CASCADE',
+    )
+
+
 class SceneLabelLink(LabelLinkTable, SQLModel, table=True):
     """Link model for Scenes and Labels."""
 
@@ -142,6 +155,11 @@ class Label(TableResource, table=True):
     scenes: list[Scene] = Relationship(
         back_populates='labels',
         link_model=SceneLabelLink,
+    )
+
+    videos: list[Video] = Relationship(
+        back_populates='labels',
+        link_model=VideoLabelLink,
     )
 
     @computed_field
@@ -386,6 +404,11 @@ class Video(
     scenes: list[Scene] = Relationship(
         back_populates='video',
         cascade_delete=True,
+    )
+
+    labels: list[Label] = Relationship(
+        back_populates='videos',
+        link_model=VideoLabelLink,
     )
 
     @computed_field

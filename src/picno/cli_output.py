@@ -322,6 +322,12 @@ class OutputFormatVideo(OutputFormat[Video]):
                     'Scenes',
                     lambda image: len(image.scenes),
                 ),
+                ModelField(
+                    'Labels',
+                    lambda image: (
+                        ', '.join([label.name for label in image.labels]) or ''
+                    ),
+                ),
             ],
             console,
         )

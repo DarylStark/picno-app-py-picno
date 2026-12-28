@@ -1,7 +1,14 @@
 """Module with the specifications for videos."""
 
+from typing import override
+
+from sqlalchemy import ColumnElement, and_
+from sqlmodel import col, exists, select
+
 from .model import (
+    Label,
     Video,
+    VideoLabelLink,
 )
 from .specs import (
     AllSpecification,
@@ -50,4 +57,27 @@ class PathNameIsVideoSpec(ParentSpecification[Video]):
         """Set the given values."""
         super().__init__(
             StrIsSpecification(Video, 'physical_path', path, case_insensitive)
+        )
+
+
+class HasLabelVideoSpec(VideoSpecification):
+    """Filter on videos with a specific label."""
+
+    def __init__(self, label_name: str) -> None:
+        """Set the label name to search for."""
+        self._label_name = label_name
+
+    @override
+    def as_sql(self) -> ColumnElement[bool]:
+        """Create the SQL commands for this object."""
+        return exists(
+            select(1)
+            .select_from(VideoLabelLink)
+            .join(Label, col(Label.id) == VideoLabelLink.label_id)
+            .where(
+                and_(
+                    col(VideoLabelLink.video_id) == Video.id,
+                    col(Label.name) == self._label_name,
+                )
+            )
         )

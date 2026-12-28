@@ -53,9 +53,10 @@ class RetrieveOption(Enum):
     LOAD_IMAGE_LABELS = 2
     LOAD_IMAGE_PERSONS = 3
     LOAD_VIDEO_SCENES = 4
-    LOAD_SCENE_VIDEO = 5
-    LOAD_SCENE_LABELS = 6
-    LOAD_SCENE_PERSONS = 7
+    LOAD_VIDEO_LABELS = 5
+    LOAD_SCENE_VIDEO = 6
+    LOAD_SCENE_LABELS = 7
+    LOAD_SCENE_PERSONS = 8
 
 
 class Database(ABC):
@@ -417,3 +418,23 @@ class Database(ABC):
         select_callback: SelectCallbackScene | None = None,
     ) -> list[Scene]:
         """Method to remove a person from scenes."""
+
+    @abstractmethod
+    def add_label_to_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to add a label to videos."""
+
+    @abstractmethod
+    def remove_label_from_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to remove a label from videos."""

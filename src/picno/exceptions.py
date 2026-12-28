@@ -85,7 +85,19 @@ class LabelDoesNotExistError(DatabaseError):
     """Exception when a label doesn't exists that is searched for."""
 
 
+class VideoNotFoundError(DatabaseError):
+    """Exception when a video doesn't exists that is searched for."""
+
+
+class NotAllScenesHaveATitleError(DatabaseError):
+    """Exception when a video has scenes with no titles."""
+
+
 class ImageAlreadyExistsError(DatabaseError):
+    """Exception when a Image is created that already exists."""
+
+
+class SceneAlreadyExistsError(DatabaseError):
     """Exception when a Image is created that already exists."""
 
 

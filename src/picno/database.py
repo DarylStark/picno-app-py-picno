@@ -187,6 +187,16 @@ class Database(ABC):
         """Create multiple scenes from mulitple scene objects."""
 
     @abstractmethod
+    def create_scenes(
+        self,
+        video_id: int,
+        titles: Sequence[str],
+        starttime: float | None = None,
+        endtime: float | None = None,
+    ) -> list[Scene]:
+        """Create multiple scenes from multiple titles."""
+
+    @abstractmethod
     def get_images(
         self,
         *,

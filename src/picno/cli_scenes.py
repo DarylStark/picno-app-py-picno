@@ -82,7 +82,7 @@ def add(
     video_id: int = Argument(
         help='The ID of the video to attach the scene too'
     ),
-    title: str = Argument(help='The title for the scene'),
+    titles: list[str] = Argument(help='The titles for the scene'),
     starttime: str | None = Option(
         default=None, help='The start timepoint in hh:mm:ss format'
     ),
@@ -92,15 +92,11 @@ def add(
 ) -> None:
     """Add a scene to the database."""
     (_, _, db, console) = get_initialized_project(ctx)
-    scenes = db.create_scenes_from_objects(
-        [
-            Scene(
-                video_id=video_id,
-                title=title,
-                start=_timepoint_to_seconds(starttime),
-                end=_timepoint_to_seconds(endtime),
-            )
-        ]
+    scenes = db.create_scenes(
+        video_id=video_id,
+        titles=titles,
+        starttime=_timepoint_to_seconds(starttime),
+        endtime=_timepoint_to_seconds(endtime),
     )
     console.print(f'Created {len(scenes)} scenes')
 

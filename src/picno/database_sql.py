@@ -26,7 +26,11 @@ from sqlmodel.sql.expression import SelectOfScalar
 
 from picno.specs_labels import NameIsLabelSpec
 from picno.specs_scenes import SceneSpecification
-from picno.specs_videos import NameIsVideoSpec, VideoSpecification
+from picno.specs_videos import (
+    IdIsVideoSpec,
+    NameIsVideoSpec,
+    VideoSpecification,
+)
 
 from .database import (
     UNSET,
@@ -49,11 +53,14 @@ from .exceptions import (
     InvalidSortFieldForResourceError,
     LabelAlreadyExistsError,
     LabelDoesNotExistError,
+    NotAllScenesHaveATitleError,
     PersonAlreadyExistsError,
     PersonDoesNotExistError,
     ResourceAlreadyExistsError,
     ResourceNotFoundError,
+    SceneAlreadyExistsError,
     VideoAlreadyExistsError,
+    VideoNotFoundError,
 )
 from .model import (
     Image,
@@ -986,10 +993,42 @@ class DatabaseSql(Database):
                 session.commit()
             except IntegrityError as exc:
                 session.rollback()
-                raise ImageAlreadyExistsError(
+                raise SceneAlreadyExistsError(
                     'Scene with this title already exists'
                 ) from exc
         return return_list
+
+    @override
+    def create_scenes(
+        self,
+        video_id: int,
+        titles: Sequence[str],
+        starttime: float | None = None,
+        endtime: float | None = None,
+    ) -> list[Scene]:
+        """Create multiple scenes from multiple titles."""
+        scenes: list[Scene] = []
+
+        # Check if all videos have titles
+        video = self.get_videos(
+            specification=IdIsVideoSpec(id=video_id),
+            options=[RetrieveOption.LOAD_VIDEO_SCENES],
+        )
+        if len(video) != 1:
+            raise VideoNotFoundError(f'Video with id {id} is not found.')
+
+        if not all([scene.title is not None for scene in video[0].scenes]):
+            raise NotAllScenesHaveATitleError(
+                'Not all scenes have a title for this video.'
+            )
+
+        for title in titles:
+            scenes.append(
+                Scene(
+                    video_id=video_id, title=title, start=starttime, end=endtime
+                )
+            )
+        return self.create_scenes_from_objects(scenes)
 
     @override
     def get_images(

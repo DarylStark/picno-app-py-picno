@@ -5,6 +5,7 @@ from .model import (
 )
 from .specs import (
     AllSpecification,
+    NumercFieldSpecification,
     ParentSpecification,
     Specification,
     StrIsSpecification,
@@ -22,6 +23,14 @@ class NameIsVideoSpec(ParentSpecification[Video]):
         super().__init__(
             StrIsSpecification(Video, 'title', name, case_insensitive)
         )
+
+
+class IdIsVideoSpec(ParentSpecification[Video]):
+    """Specification for when the id should be the same."""
+
+    def __init__(self, id: int) -> None:
+        """Set the given values."""
+        super().__init__(NumercFieldSpecification(Video, 'id', id))
 
 
 class Sha256IsVideoSpec(ParentSpecification[Video]):

@@ -1,7 +1,7 @@
 """Module with the project manager."""
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from enum import Enum
 from fractions import Fraction
@@ -17,7 +17,7 @@ from picno.specs_videos import (
     Sha256IsVideoSpec,
 )
 
-from .database import Database, RetrieveOption
+from .database import Database
 from .database_sql import DatabaseSql
 from .exceptions import (
     FileNotInDataDirectoryError,
@@ -30,7 +30,6 @@ from .executor_run_command_list import create_run_command_list
 from .model import Image, ResourceStatus, Video
 from .project import Project, ProjectType
 from .specs_images import (
-    ImageSpecification,
     NameIsImageSpec,
     PathNameIsImageSpec,
     Sha256IsImageSpec,
@@ -460,16 +459,11 @@ class ProjectManager:
     def exec_for_images(
         self,
         executor: str,
+        images: Sequence[Image],
         *,
         options: dict[str, str] | None = None,
-        specification: ImageSpecification | None = None,
     ) -> None:
         """Run a executor for images."""
-        images = self._database.get_images(
-            specification=specification,
-            options=[RetrieveOption.LOAD_IMAGE_LABELS],
-        )
-
         executors: dict[
             str, Callable[[Path, dict[str, str] | None], Executor]
         ] = {'run_cmd_list': create_run_command_list}

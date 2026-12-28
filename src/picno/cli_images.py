@@ -180,7 +180,9 @@ def mv(
 
 @images.command(name='exec', help='Execute a command for specific images')
 @with_filters(filter_generator=filter_gen)
+@with_sort_field(default_sort='title,id')
 def exec(
+    _sort: list[SortField] | None,
     _filter: ResourceFilter[Image],
     ctx: Context,
     executor: str = Argument(help='The executor to run'),
@@ -189,7 +191,7 @@ def exec(
     ),
 ) -> None:
     """Execute a specific command for specific images."""
-    (_, pm, _, console) = get_initialized_project(ctx)
+    (_, pm, db, console) = get_initialized_project(ctx)
 
     # Parse the options
     option_dict: dict[str, str] | None = None
@@ -202,9 +204,18 @@ def exec(
                 )
             option_dict[option.split('=')[0]] = option.split('=')[1]
 
+    images = db.get_images(
+        specification=_filter.as_spec(),
+        options=[
+            RetrieveOption.LOAD_IMAGE_LABELS,
+            RetrieveOption.LOAD_IMAGE_PERSONS,
+        ],
+        sorting=_sort,
+    )
+
     pm.exec_for_images(
         executor=executor,
-        specification=_filter.as_spec(),
+        images=images,
         options=option_dict,
     )
 

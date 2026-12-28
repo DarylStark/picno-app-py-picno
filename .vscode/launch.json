@@ -75,6 +75,22 @@
             "cwd": "${workspaceFolder}/tests/unmanaged_project",
             "python": "${workspaceFolder}/.venv/bin/python",
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Run app - unmanaged_project - images exec --options command=echo",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "picno",
+            "args": [
+                "images",
+                "exec",
+                "run_cmd_list",
+                "--options",
+                "command=echo"
+            ],
+            "cwd": "${workspaceFolder}/tests/unmanaged_project",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "console": "integratedTerminal"
         }
     ]
 }

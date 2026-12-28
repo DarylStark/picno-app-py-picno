@@ -198,7 +198,7 @@ def exec(
     if options:
         option_dict = {}
         for option in options:
-            if not re.match(r'^[a-zA-Z0-9_]+=[a-zA-Z0-9_-]+$', option):
+            if not re.match(r'^[a-zA-Z0-9_]+=[a-zA-Z0-9_"/-]+$', option):
                 raise ValueError(
                     'Option should follow the pattern option=value'
                 )

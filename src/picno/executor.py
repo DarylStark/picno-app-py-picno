@@ -1,12 +1,31 @@
 """Module with the Executor base class."""
 
 from abc import ABC, abstractmethod
+from pathlib import Path
 
+from picno.exceptions import InvalidExecutorOptionsError
 from picno.model import Image
 
 
 class Executor(ABC):
     """Base class for executors."""
+
+    def __init__(
+        self, base_path: Path, options: dict[str, str] | None = None
+    ) -> None:
+        """Initialize empty options."""
+        self._base_path = base_path
+        self._options: dict[str, str] = options or {}
+        if not self.options_are_valid():
+            raise InvalidExecutorOptionsError('Invalid options for executor.')
+
+    def options_are_valid(self) -> bool:
+        """Method to validate options.
+
+        This method does nothing by default. The implementing class can
+        overwrite it if they want to validate the given options.
+        """
+        return True
 
     @abstractmethod
     def start(self) -> None:

@@ -1,0 +1,51 @@
+"""Module with the ExecutorRunCommandList."""
+
+import subprocess
+from pathlib import Path
+from typing import override
+
+from picno.executor import Executor
+from picno.model import Image
+
+
+class RunCommandList(Executor):
+    """Executor to run a command with the media list."""
+
+    def __init__(
+        self, base_path: Path, options: dict[str, str] | None = None
+    ) -> None:
+        """Set the options."""
+        super().__init__(base_path=base_path, options=options)
+        self._files: list[Path] = []
+
+    @override
+    def options_are_valid(self) -> bool:
+        """Check if the options are valid."""
+        return 'command' in self._options
+
+    @override
+    def start(self) -> None:
+        """Start method doesn't do anything."""
+
+    @override
+    def done(self) -> None:
+        """Execute the command with the file list."""
+        cmd: str = self._options['command']
+        args: list[str] = [cmd]
+
+        if 'prearg' in self._options:
+            args.append(self._options['prearg'])
+
+        for file in self._files:
+            args.append(f'{str(file.resolve())}')
+
+        if 'postarg' in self._options:
+            args.append(self._options['postarg'])
+
+        subprocess.run(args, check=True)
+
+    @override
+    def process_image(self, image: Image) -> None:
+        """Process a given image."""
+        path = self._base_path / image.physical_file
+        self._files.append(path.resolve())

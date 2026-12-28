@@ -3,10 +3,13 @@
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
+from typing import Any, cast
 
-from pydantic import BaseModel, computed_field, model_validator
-from sqlalchemy import UniqueConstraint
-from sqlmodel import Field, Relationship, SQLModel
+from pydantic import BaseModel, ConfigDict, computed_field, model_validator
+from sqlalchemy import UniqueConstraint, case, func, literal, select
+from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.sql.elements import ColumnElement
+from sqlmodel import Field, Relationship, SQLModel, col
 
 
 class ResourceStatus(Enum):
@@ -151,6 +154,8 @@ class Person(TableResource, table=True):
 class Scene(MediaResource, TableResource, table=True):
     """Model for a scene in a video."""
 
+    model_config = cast(Any, ConfigDict(ignored_types=(hybrid_property,)))
+
     __table_args__ = (UniqueConstraint('video_id', 'title'),)
 
     video_id: int | None = Field(
@@ -165,12 +170,34 @@ class Scene(MediaResource, TableResource, table=True):
 
     video: Video = Relationship(back_populates='scenes')
 
-    @property
+    @hybrid_property
     def effective_title(self) -> str:
         """Get the effective title for the scene."""
         if self.title:
             return f'{self.video.title} - {self.title}'
         return self.video.title or '<no title>'
+
+    @effective_title.inplace.expression
+    @classmethod
+    def _effective_title_expression(cls) -> ColumnElement[str]:
+        scene_title = col(cls.title)
+        video_title = (
+            select(col(Video.title))
+            .where(col(Video.id) == col(cls.video_id))
+            .scalar_subquery()
+        )
+        return case(
+            (
+                scene_title.is_not(None) & (scene_title != ''),
+                func.coalesce(video_title, literal('None'))
+                + literal(' - ')
+                + scene_title,
+            ),
+            else_=func.coalesce(
+                func.nullif(video_title, ''),
+                literal('<no title>'),
+            ),
+        )
 
 
 class FileResource(SQLModel):

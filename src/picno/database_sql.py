@@ -161,16 +161,16 @@ class DatabaseSql(Database):
         for sortfield in sorting or []:
             attr = getattr(model, sortfield.field, None)
 
-            if not isinstance(attr, InstrumentedAttribute):
+            if not isinstance(attr, InstrumentedAttribute) and not hasattr(
+                attr, '__clause_element__'
+            ):
                 raise InvalidSortFieldForResourceError(
                     f'Field "{sortfield.field}" is not a valid field to sort '
                     f'on for model "{model.__name__}"'
                 )
 
-            column_type = attr.property.columns[0].type
-            is_string = isinstance(column_type, (String, AutoString))
-
-            column = col(attr)
+            column = attr.__clause_element__()
+            is_string = isinstance(column.type, (String, AutoString))
 
             sort_col = (
                 func.lower(column)

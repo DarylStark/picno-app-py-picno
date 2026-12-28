@@ -47,7 +47,7 @@ def _timepoint_to_seconds(value: str | None) -> float | None:
 
 @scenes.command(name='ls', help='List scenes')
 @with_filters(filter_generator=filter_gen)
-@with_sort_field(default_sort='title,id')
+@with_sort_field(default_sort='effective_title,start,id')
 def ls(
     _sort: list[SortField] | None,
     _filter: ResourceFilter[Scene],

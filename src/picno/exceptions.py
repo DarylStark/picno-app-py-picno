@@ -13,6 +13,10 @@ class ImageFileNotFoundError(ProjectError):
     """Error for when a given image is not found."""
 
 
+class VideoFileNotFoundError(ProjectError):
+    """Error for when a given image is not found."""
+
+
 class FileNotInDataDirectoryError(ProjectError):
     """Error when a file is not in de data directory."""
 
@@ -39,6 +43,10 @@ class ProjectAlreadyInitializedError(CliError):
 
 class ProjectNotInitializedError(CliError):
     """Exception when the project is not yet initialized."""
+
+
+class InvalidFileSizeError(CliError):
+    """Exception for invalid file sizes."""
 
 
 class DatabaseError(PicnoError):
@@ -77,7 +85,23 @@ class LabelDoesNotExistError(DatabaseError):
     """Exception when a label doesn't exists that is searched for."""
 
 
+class VideoNotFoundError(DatabaseError):
+    """Exception when a video doesn't exists that is searched for."""
+
+
+class NotAllScenesHaveATitleError(DatabaseError):
+    """Exception when a video has scenes with no titles."""
+
+
 class ImageAlreadyExistsError(DatabaseError):
+    """Exception when a Image is created that already exists."""
+
+
+class SceneAlreadyExistsError(DatabaseError):
+    """Exception when a Image is created that already exists."""
+
+
+class VideoAlreadyExistsError(DatabaseError):
     """Exception when a Image is created that already exists."""
 
 

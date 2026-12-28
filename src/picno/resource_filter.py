@@ -15,6 +15,11 @@ from picno.model import (
     Label,
     Person,
     PersonLabelLink,
+    Scene,
+    SceneLabelLink,
+    ScenePersonLink,
+    Video,
+    VideoLabelLink,
 )
 from picno.specs import (
     AllSpecification,
@@ -588,6 +593,57 @@ class ResourceFilterBuilderImage(ResourceFilterBuilder):
                     Person,
                     ImagePersonLink,
                     'image_id',
+                    'person_id',
+                    'name',
+                    str,
+                ),
+            },
+        )
+
+
+class ResourceFilterBuilderVideo(ResourceFilterBuilder):
+    """Convenience class for a filter builder for videos."""
+
+    def __init__(self) -> None:
+        """Call the base class with the correct values."""
+        super().__init__(
+            Video,
+            relationship_filters={
+                'has_label': RelationshipFilter(
+                    Video,
+                    Label,
+                    VideoLabelLink,
+                    'video_id',
+                    'label_id',
+                    'name',
+                    str,
+                )
+            },
+        )
+
+
+class ResourceFilterBuilderScene(ResourceFilterBuilder):
+    """Convenience class for a filter builder for scenes."""
+
+    def __init__(self) -> None:
+        """Call the base class with the correct values."""
+        super().__init__(
+            Scene,
+            relationship_filters={
+                'has_label': RelationshipFilter(
+                    Scene,
+                    Label,
+                    SceneLabelLink,
+                    'scene_id',
+                    'label_id',
+                    'name',
+                    str,
+                ),
+                'has_person_tagged': RelationshipFilter(
+                    Scene,
+                    Person,
+                    ScenePersonLink,
+                    'scene_id',
                     'person_id',
                     'name',
                     str,

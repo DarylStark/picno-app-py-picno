@@ -1,8 +1,34 @@
 """Tests for the model."""
 
-from pytest import approx
+from pytest import approx, raises
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, SQLModel, create_engine
 
-from picno.model import Dimensions, Label, Video, VideoQuality
+from picno.model import Dimensions, Label, Scene, Video, VideoQuality
+
+
+def test_scene_title_is_unique_per_video() -> None:
+    """Test that scene titles are unique within each video."""
+    engine = create_engine('sqlite://')
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        first_video = Video(physical_path='first.mp4')
+        second_video = Video(physical_path='second.mp4')
+        session.add_all([first_video, second_video])
+        session.commit()
+
+        session.add_all(
+            [
+                Scene(video_id=first_video.id, title='Intro'),
+                Scene(video_id=second_video.id, title='Intro'),
+            ]
+        )
+        session.commit()
+
+        session.add(Scene(video_id=first_video.id, title='Intro'))
+        with raises(IntegrityError):
+            session.commit()
 
 
 def test_label_no_group() -> None:

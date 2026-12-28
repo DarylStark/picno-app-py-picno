@@ -16,6 +16,65 @@
             "cwd": "${workspaceFolder}/tests/unmanaged_project",
             "python": "${workspaceFolder}/.venv/bin/python",
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Run app - unmanaged_project - videos ls",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "picno",
+            "args": [
+                "videos",
+                "ls"
+            ],
+            "cwd": "${workspaceFolder}/tests/unmanaged_project",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run app - unmanaged_project - scenes set-time --starttime 00:01:30 --endtime 00:01:40",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "picno",
+            "args": [
+                "scenes",
+                "set-time",
+                "--starttime",
+                "00:01:30",
+                "--endtime",
+                "00:01:40"
+            ],
+            "cwd": "${workspaceFolder}/tests/unmanaged_project",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run app - unmanaged_project - scenes ls",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "picno",
+            "args": [
+                "scenes",
+                "ls"
+            ],
+            "cwd": "${workspaceFolder}/tests/unmanaged_project",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run app - unmanaged_project - scenes add 2 \"test\" \"test2\"",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "picno",
+            "args": [
+                "scenes",
+                "add",
+                "2",
+                "test",
+                "test2"
+            ],
+            "cwd": "${workspaceFolder}/tests/unmanaged_project",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "console": "integratedTerminal"
         }
     ]
 }

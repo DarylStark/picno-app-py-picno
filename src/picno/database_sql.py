@@ -25,16 +25,31 @@ from sqlmodel import (
 from sqlmodel.sql.expression import SelectOfScalar
 
 from picno.specs_labels import NameIsLabelSpec
+from picno.specs_scenes import (
+    HasLabelSceneSpec,
+    HasPersonSceneSpec,
+    SceneSpecification,
+)
+from picno.specs_videos import (
+    HasLabelVideoSpec,
+    IdIsVideoSpec,
+    NameIsVideoSpec,
+    VideoSpecification,
+)
 
 from .database import (
+    UNSET,
     Database,
     LabelSpecification,
     RetrieveOption,
     SelectCallbackImage,
     SelectCallbackLabel,
     SelectCallbackPerson,
+    SelectCallbackScene,
+    SelectCallbackVideo,
     SortField,
     SortOrder,
+    UnsetType,
 )
 from .exceptions import (
     CallbackAbortedError,
@@ -43,10 +58,14 @@ from .exceptions import (
     InvalidSortFieldForResourceError,
     LabelAlreadyExistsError,
     LabelDoesNotExistError,
+    NotAllScenesHaveATitleError,
     PersonAlreadyExistsError,
     PersonDoesNotExistError,
     ResourceAlreadyExistsError,
     ResourceNotFoundError,
+    SceneAlreadyExistsError,
+    VideoAlreadyExistsError,
+    VideoNotFoundError,
 )
 from .model import (
     Image,
@@ -58,7 +77,12 @@ from .model import (
     PersonLabelLink,
     PersonLinkTable,
     ResourceStatus,
+    Scene,
+    SceneLabelLink,
+    ScenePersonLink,
     TableResource,
+    Video,
+    VideoLabelLink,
 )
 from .specs import AndSpecification, NotSpecification, Specification
 from .specs_images import (
@@ -122,6 +146,26 @@ class DatabaseSql(Database):
             retrieve_options.append(
                 selectinload(cast(InstrumentedAttribute, Image.persons))
             )
+        if RetrieveOption.LOAD_VIDEO_SCENES in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Video.scenes))
+            )
+        if RetrieveOption.LOAD_VIDEO_LABELS in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Video.labels))
+            )
+        if RetrieveOption.LOAD_SCENE_VIDEO in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Scene.video))
+            )
+        if RetrieveOption.LOAD_SCENE_LABELS in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Scene.labels))
+            )
+        if RetrieveOption.LOAD_SCENE_PERSONS in options:
+            retrieve_options.append(
+                selectinload(cast(InstrumentedAttribute, Scene.persons))
+            )
         return retrieve_options
 
     def _set_options_in_statement(
@@ -144,16 +188,16 @@ class DatabaseSql(Database):
         for sortfield in sorting or []:
             attr = getattr(model, sortfield.field, None)
 
-            if not isinstance(attr, InstrumentedAttribute):
+            if not isinstance(attr, InstrumentedAttribute) and not hasattr(
+                attr, '__clause_element__'
+            ):
                 raise InvalidSortFieldForResourceError(
                     f'Field "{sortfield.field}" is not a valid field to sort '
                     f'on for model "{model.__name__}"'
                 )
 
-            column_type = attr.property.columns[0].type
-            is_string = isinstance(column_type, (String, AutoString))
-
-            column = col(attr)
+            column = attr.__clause_element__()
+            is_string = isinstance(column.type, (String, AutoString))
 
             sort_col = (
                 func.lower(column)
@@ -490,7 +534,10 @@ class DatabaseSql(Database):
             for resource in resources:
                 for field, value in new_data.items():
                     setattr(resource, field, value)
-                    if session.is_modified(resource):
+                    if (
+                        session.is_modified(resource)
+                        and resource not in updated_resources
+                    ):
                         updated_resources.append(resource)
 
             if (
@@ -927,6 +974,99 @@ class DatabaseSql(Database):
         return return_list
 
     @override
+    def create_videos_from_objects(
+        self, videos: Sequence[Video]
+    ) -> list[Video]:
+        """Create and videos from a Video object."""
+        return_list: list[Video] = []
+        with Session(self._engine) as session:
+            for video in videos:
+                if len(video.scenes) == 0:
+                    video.scenes = [Scene()]
+
+                return_list.append(
+                    self._create_resource_with_session(session, video)
+                )
+
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                raise VideoAlreadyExistsError(
+                    'Video with this name already exists'
+                ) from exc
+        return return_list
+
+    @override
+    def delete_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> int:
+        """Delete scenes matching a specification."""
+        return self._delete_resources(
+            Scene, specification=specification, select_callback=select_callback
+        )
+
+    @override
+    def create_scenes_from_objects(
+        self, scenes: Sequence[Scene]
+    ) -> list[Scene]:
+        """Create multiple scenes from mulitple scene objects."""
+        return_list: list[Scene] = []
+        with Session(self._engine) as session:
+            for scene in scenes:
+                return_list.append(
+                    self._create_resource_with_session(session, scene)
+                )
+
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                raise SceneAlreadyExistsError(
+                    'Scene with this title already exists'
+                ) from exc
+        return return_list
+
+    @override
+    def create_scenes(
+        self,
+        video_id: int,
+        titles: Sequence[str],
+        starttime: float | None = None,
+        endtime: float | None = None,
+    ) -> list[Scene]:
+        """Create multiple scenes from multiple titles."""
+        scenes: list[Scene] = []
+
+        # Check if all videos have titles
+        video = self.get_videos(
+            specification=IdIsVideoSpec(id=video_id),
+            options=[RetrieveOption.LOAD_VIDEO_SCENES],
+        )
+        if len(video) != 1:
+            raise VideoNotFoundError(f'Video with id {id} is not found.')
+
+        if not all([scene.title is not None for scene in video[0].scenes]):
+            raise NotAllScenesHaveATitleError(
+                'Not all scenes have a title for this video.'
+            )
+
+        for title in titles:
+            scene_title = title or None
+            scenes.append(
+                Scene(
+                    video_id=video_id,
+                    title=scene_title,
+                    start=starttime,
+                    end=endtime,
+                )
+            )
+        return self.create_scenes_from_objects(scenes)
+
+    @override
     def get_images(
         self,
         *,
@@ -934,9 +1074,35 @@ class DatabaseSql(Database):
         options: Sequence[RetrieveOption] | None = None,
         sorting: Sequence[SortField] | None = None,
     ) -> list[Image]:
-        """Method to retrieve (a subset of) the labels in the database."""
+        """Method to retrieve (a subset of) the images in the database."""
         return self._get_resources(
             Image, specification=specification, options=options, sorting=sorting
+        )
+
+    @override
+    def get_videos(
+        self,
+        *,
+        specification: VideoSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Video]:
+        """Method to retrieve (a subset of) the videos in the database."""
+        return self._get_resources(
+            Video, specification=specification, options=options, sorting=sorting
+        )
+
+    @override
+    def get_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Scene]:
+        """Method to retrieve (a subset of) the scenes in the database."""
+        return self._get_resources(
+            Scene, specification=specification, options=options, sorting=sorting
         )
 
     @override
@@ -950,6 +1116,63 @@ class DatabaseSql(Database):
         """Method to set the status of specific images."""
         rv = self._update_resources(
             Image,
+            {'status': status},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+        return rv
+
+    @override
+    def set_scene_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the status of specific scenes."""
+        rv = self._update_resources(
+            Scene,
+            {'status': status},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+        return rv
+
+    @override
+    def set_scene_title(
+        self,
+        title: str | None,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the title of specific scenes."""
+        rv = self._update_resources(
+            Scene,
+            {'title': title},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+        return rv
+
+    @override
+    def set_video_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to set the status of specific videos."""
+        rv = self._update_resources(
+            Video,
             {'status': status},
             specification=specification,
             select_callback=select_callback,
@@ -1060,6 +1283,65 @@ class DatabaseSql(Database):
         )
 
     @override
+    def set_favorite_for_videos(
+        self,
+        favorite: bool,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Set the favorite flag for specific images."""
+        return self._update_resources(
+            Video,
+            {'favorite': favorite},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+    @override
+    def set_favorite_for_scenes(
+        self,
+        favorite: bool,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the favorite flag for specific scenes."""
+        return self._update_resources(
+            Scene,
+            {'favorite': favorite},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+    @override
+    def set_timestamp_for_scenes(
+        self,
+        starttime: float | None | UnsetType = UNSET,
+        endtime: float | None | UnsetType = UNSET,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the timestamp for scenes."""
+        change_dict: dict[str, float | None] = {}
+
+        if not isinstance(starttime, UnsetType):
+            change_dict['start'] = starttime
+        if not isinstance(endtime, UnsetType):
+            change_dict['end'] = endtime
+
+        return self._update_resources(
+            Scene,
+            change_dict,
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+    @override
     def rename_image(
         self,
         image_title: str,
@@ -1085,3 +1367,156 @@ class DatabaseSql(Database):
             return rv[0]
 
         raise ImageDoesNotExistError(f'Image {image_title} not found')
+
+    @override
+    def rename_video(
+        self,
+        video_title: str,
+        new_title: str,
+        *,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> Video:
+        """Rename a video."""
+        try:
+            rv = self._update_resources(
+                Video,
+                {'title': new_title},
+                specification=NameIsVideoSpec(video_title, False),
+                select_callback=select_callback,
+                callback_before_updating=True,
+            )
+        except IntegrityError as exc:
+            raise ImageAlreadyExistsError(
+                f'A video named "{new_title}" already exists.'
+            ) from exc
+
+        if len(rv) == 1:
+            return rv[0]
+
+        raise ImageDoesNotExistError(f'Video {video_title} not found')
+
+    @override
+    def add_label_to_scenes(
+        self,
+        label: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to add a label to a scenes."""
+        return self._add_label_to_resource(
+            Scene,
+            SceneLabelLink,
+            'scene_id',
+            label,
+            specification=self._build_composite_specification(
+                NotSpecification(HasLabelSceneSpec(label_name=label)),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def add_person_to_scenes(
+        self,
+        person: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to add a person to a scene."""
+        return self._add_person_to_resource(
+            Scene,
+            ScenePersonLink,
+            'scene_id',
+            person,
+            specification=self._build_composite_specification(
+                NotSpecification(HasPersonSceneSpec(person_name=person)),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def remove_label_from_scenes(
+        self,
+        label: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to remove a label from scenes."""
+        return self._remove_label_from_resource(
+            Scene,
+            SceneLabelLink,
+            'scene_id',
+            label,
+            specification=self._build_composite_specification(
+                HasLabelSceneSpec(label_name=label),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def remove_person_from_scenes(
+        self,
+        person: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to remove a person from scenes."""
+        return self._remove_person_from_resource(
+            Scene,
+            ScenePersonLink,
+            'scene_id',
+            person,
+            specification=self._build_composite_specification(
+                HasPersonSceneSpec(person_name=person),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def remove_label_from_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to remove a label from scenes."""
+        return self._remove_label_from_resource(
+            Video,
+            VideoLabelLink,
+            'video_id',
+            label,
+            specification=self._build_composite_specification(
+                HasLabelVideoSpec(label_name=label),
+                specification,
+            ),
+            select_callback=select_callback,
+        )
+
+    @override
+    def add_label_to_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to add a label to a scenes."""
+        return self._add_label_to_resource(
+            Video,
+            VideoLabelLink,
+            'video_id',
+            label,
+            specification=self._build_composite_specification(
+                NotSpecification(HasLabelVideoSpec(label_name=label)),
+                specification,
+            ),
+            select_callback=select_callback,
+        )

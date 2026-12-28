@@ -3,9 +3,13 @@
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
+from typing import Any, cast
 
-from pydantic import BaseModel, computed_field, model_validator
-from sqlmodel import Field, Relationship, SQLModel
+from pydantic import BaseModel, ConfigDict, computed_field, model_validator
+from sqlalchemy import UniqueConstraint, case, func, literal, select
+from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.sql.elements import ColumnElement
+from sqlmodel import Field, Relationship, SQLModel, col
 
 
 class ResourceStatus(Enum):
@@ -20,6 +24,13 @@ class TableResource(SQLModel):
     """Base class for resources that get a SQL table."""
 
     id: int | None = Field(default=None, primary_key=True, unique=True)
+
+
+class MediaResource(BaseModel):
+    """Base class for media items."""
+
+    status: ResourceStatus = ResourceStatus.NEW
+    favorite: bool = False
 
 
 class LabelLinkTable(SQLModel):
@@ -83,6 +94,45 @@ class ImagePersonLink(PersonLinkTable, SQLModel, table=True):
     )
 
 
+class VideoLabelLink(LabelLinkTable, SQLModel, table=True):
+    """Link model for Videos and Labels."""
+
+    __tablename__ = 'video_label_link'
+
+    video_id: int | None = Field(
+        default=None,
+        foreign_key='video.id',
+        primary_key=True,
+        ondelete='CASCADE',
+    )
+
+
+class SceneLabelLink(LabelLinkTable, SQLModel, table=True):
+    """Link model for Scenes and Labels."""
+
+    __tablename__ = 'scene_label_link'
+
+    scene_id: int | None = Field(
+        default=None,
+        foreign_key='scene.id',
+        primary_key=True,
+        ondelete='CASCADE',
+    )
+
+
+class ScenePersonLink(PersonLinkTable, SQLModel, table=True):
+    """Link model for Scenes and Persons."""
+
+    __tablename__ = 'scene_person_link'
+
+    scene_id: int | None = Field(
+        default=None,
+        foreign_key='scene.id',
+        primary_key=True,
+        ondelete='CASCADE',
+    )
+
+
 class Label(TableResource, table=True):
     """Model for a label.
 
@@ -100,6 +150,16 @@ class Label(TableResource, table=True):
     images: list[Image] = Relationship(
         back_populates='labels',
         link_model=ImageLabelLink,
+    )
+
+    scenes: list[Scene] = Relationship(
+        back_populates='labels',
+        link_model=SceneLabelLink,
+    )
+
+    videos: list[Video] = Relationship(
+        back_populates='labels',
+        link_model=VideoLabelLink,
     )
 
     @computed_field
@@ -139,13 +199,69 @@ class Person(TableResource, table=True):
         link_model=ImagePersonLink,
     )
 
+    scenes: list[Scene] = Relationship(
+        back_populates='persons',
+        link_model=ScenePersonLink,
+    )
 
-class Scene(TableResource):
+
+class Scene(MediaResource, TableResource, table=True):
     """Model for a scene in a video."""
 
-    title: str
-    start: float
-    end: float
+    model_config = cast(Any, ConfigDict(ignored_types=(hybrid_property,)))
+
+    __table_args__ = (UniqueConstraint('video_id', 'title'),)
+
+    video_id: int | None = Field(
+        default=None,
+        foreign_key='video.id',
+        ondelete='CASCADE',
+        nullable=False,
+    )
+    title: str | None = None
+    start: float | None = None
+    end: float | None = None
+
+    video: Video = Relationship(back_populates='scenes')
+
+    labels: list[Label] = Relationship(
+        back_populates='scenes',
+        link_model=SceneLabelLink,
+    )
+
+    persons: list[Person] = Relationship(
+        back_populates='scenes',
+        link_model=ScenePersonLink,
+    )
+
+    @hybrid_property
+    def effective_title(self) -> str:
+        """Get the effective title for the scene."""
+        if self.title:
+            return f'{self.video.title} - {self.title}'
+        return self.video.title or '<no title>'
+
+    @effective_title.inplace.expression
+    @classmethod
+    def _effective_title_expression(cls) -> ColumnElement[str]:
+        scene_title = col(cls.title)
+        video_title = (
+            select(col(Video.title))
+            .where(col(Video.id) == col(cls.video_id))
+            .scalar_subquery()
+        )
+        return case(
+            (
+                scene_title.is_not(None) & (scene_title != ''),
+                func.coalesce(video_title, literal('None'))
+                + literal(' - ')
+                + scene_title,
+            ),
+            else_=func.coalesce(
+                func.nullif(video_title, ''),
+                literal('<no title>'),
+            ),
+        )
 
 
 class FileResource(SQLModel):
@@ -233,13 +349,6 @@ class VideoExifData(BaseExifData):
     """Base model for Exif Data for videos."""
 
 
-class MediaResource(BaseModel):
-    """Base class for media items."""
-
-    status: ResourceStatus = ResourceStatus.NEW
-    favorite: bool = False
-
-
 class Image(
     ImageExifData,
     Dimensions,
@@ -273,10 +382,17 @@ class VideoQuality(Enum):
     VERY_HIGH = 'very_high'
 
 
-class Video(VideoExifData, Dimensions, FileResource, TableResource, table=True):
+class Video(
+    VideoExifData,
+    Dimensions,
+    FileResource,
+    MediaResource,
+    TableResource,
+    table=True,
+):
     """Model for a video file."""
 
-    duration: float
+    duration: float | None = None
     fps: float | None = None
     bitrate_in_bps: int | None = None
     video_codec: str | None = None
@@ -284,6 +400,16 @@ class Video(VideoExifData, Dimensions, FileResource, TableResource, table=True):
     has_audio: bool = False
     audio_channels: int | None = None
     container_format: str | None = None
+
+    scenes: list[Scene] = Relationship(
+        back_populates='video',
+        cascade_delete=True,
+    )
+
+    labels: list[Label] = Relationship(
+        back_populates='videos',
+        link_model=VideoLabelLink,
+    )
 
     @computed_field
     @property

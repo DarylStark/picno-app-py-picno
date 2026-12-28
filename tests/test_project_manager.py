@@ -6,7 +6,7 @@ import pytest
 
 from picno.exceptions import ImageFileNotFoundError
 from picno.project import Project, ProjectType
-from picno.project_manager import ProjectManager
+from picno.project_manager import MediaType, ProjectManager
 
 
 def test_get_image_object_from_file_invalid_file() -> None:
@@ -64,4 +64,10 @@ def test_scan_data_directory() -> None:
         )
     )
     new_files = manager.scan_directory(Path('./tests/unmanaged_project'))
-    assert len(new_files) == 6
+
+    videos = [video for video in new_files if video[1] == MediaType.VIDEO]
+    images = [image for image in new_files if image[1] == MediaType.IMAGE]
+
+    assert len(new_files) == 8
+    assert len(videos) == 2
+    assert len(images) == 6

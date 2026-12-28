@@ -74,7 +74,7 @@ def set_status(
     ctx: Context,
     new_status: ResourceStatus = Argument(help='The status to set'),
 ) -> None:
-    """List the images in the database."""
+    """Update image status."""
     (_, _, db, console) = get_initialized_project(ctx)
     select_callback = create_update_confirm_callback(_force, console, 'title')
     images = db.set_image_status(

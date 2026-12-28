@@ -12,7 +12,18 @@ from rich.panel import Panel
 from rich.table import Table
 from sqlmodel import SQLModel
 
-from picno.model import Image, Label, Person
+from picno.exceptions import InvalidFileSizeError
+from picno.model import Image, Label, Person, Scene, Video
+
+
+def _format_timepoint(seconds: float | None) -> str | None:
+    if seconds is None:
+        return None
+
+    sign = '-' if seconds < 0 else ''
+    hours, remainder = divmod(int(abs(seconds)), 3600)
+    minutes, seconds_remainder = divmod(remainder, 60)
+    return f'{sign}{hours:02}:{minutes:02}:{seconds_remainder:02}'
 
 
 @dataclass(frozen=True)
@@ -92,6 +103,22 @@ class OutputFormat[SqlTable: SQLModel](ABC):
             details = Panel(Group(*output))
             self._console.print(details)
 
+    def _file_size_human_readable(self, file_size_in_bytes: int | None) -> str:
+        """Convert a file size in bytes to a human readable string."""
+        if file_size_in_bytes is None:
+            return ''
+
+        units = ('B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB')
+        size = float(file_size_in_bytes)
+
+        for unit in units:
+            if abs(size) < 1024 or unit == units[-1]:
+                precision = 0 if unit == 'B' else 2
+                return f'{size:.{precision}f} {unit}'
+            size /= 1024
+
+        raise InvalidFileSizeError('File size invalid')
+
 
 class OutputFormatImages(OutputFormat[Image]):
     """Specific output formatter for images."""
@@ -112,6 +139,12 @@ class OutputFormatImages(OutputFormat[Image]):
                 ),
                 ModelField('Title', lambda image: image.title),
                 ModelField('Physical path', lambda image: image.physical_path),
+                ModelField(
+                    'Size',
+                    lambda video: self._file_size_human_readable(
+                        video.file_size
+                    ),
+                ),
                 ModelField('Width', lambda image: image.width),
                 ModelField('Height', lambda image: image.height),
                 ModelField('Megapixels', lambda image: image.megapixels),
@@ -154,6 +187,14 @@ class OutputFormatImages(OutputFormat[Image]):
         subtitle = obj.physical_path
 
         details: dict[str, dict[str, str]] = {}
+
+        # File data
+        details['File information'] = {
+            'file_size': self._file_size_human_readable(obj.file_size),
+            'modified_datetime': str(obj.modified_datetime or 'Not specified'),
+            'sha256': str(obj.sha256 or 'Not specified'),
+            'first_index': str(obj.first_index or 'Not specified'),
+        }
 
         # Dimensions
         if obj.width and obj.height:
@@ -222,8 +263,189 @@ class OutputFormatImages(OutputFormat[Image]):
                 [person.name for person in obj.persons]
             )
 
-        if photo_details:
+        if relations:
             details['relations'] = relations
+
+        return Details(title=title, subtitle=subtitle, details=details)
+
+
+class OutputFormatVideo(OutputFormat[Video]):
+    """Specific output formatter for videos."""
+
+    def __init__(self, console: Console) -> None:
+        """Create the correct object."""
+        super().__init__(
+            Video,
+            [
+                ModelField('ID', lambda image: image.id),
+                ModelField(
+                    'Status',
+                    lambda image: str(image.status.value).capitalize(),
+                ),
+                ModelField(
+                    ':glowing_star:',
+                    lambda image: ':glowing_star:' if image.favorite else '',
+                ),
+                ModelField('Title', lambda image: image.title),
+                ModelField('Physical path', lambda image: image.physical_path),
+                ModelField(
+                    'Size',
+                    lambda video: self._file_size_human_readable(
+                        video.file_size
+                    ),
+                ),
+                ModelField('Width', lambda image: image.width),
+                ModelField('Height', lambda image: image.height),
+                ModelField('Megapixels', lambda image: image.megapixels),
+                ModelField('Datetime', lambda image: image.date or ''),
+                ModelField(
+                    'Camera make', lambda image: image.camera_make or ''
+                ),
+                ModelField(
+                    'Camera model', lambda image: image.camera_model or ''
+                ),
+                ModelField(
+                    'Has location',
+                    lambda image: (
+                        image.latitude is not None
+                        and image.longitude is not None
+                    ),
+                ),
+                ModelField(
+                    'Has location',
+                    lambda image: (
+                        image.latitude is not None
+                        and image.longitude is not None
+                    ),
+                ),
+                ModelField(
+                    'Scenes',
+                    lambda image: len(image.scenes),
+                ),
+                ModelField(
+                    'Labels',
+                    lambda image: (
+                        ', '.join([label.name for label in image.labels]) or ''
+                    ),
+                ),
+            ],
+            console,
+        )
+
+    @override
+    def _details(self, obj: Video) -> Details:  # noqa: PLR0912
+        """Generate details for the details-view."""
+        # Titles
+        title = obj.title or ''
+        subtitle = obj.physical_path
+
+        details: dict[str, dict[str, str]] = {}
+
+        # File data
+        details['File information'] = {
+            'file_size': self._file_size_human_readable(obj.file_size),
+            'modified_datetime': str(obj.modified_datetime or 'Not specified'),
+            'sha256': str(obj.sha256 or 'Not specified'),
+            'first_index': str(obj.first_index or 'Not specified'),
+        }
+
+        # Dimensions
+        if obj.width and obj.height:
+            details['dimensions'] = {
+                'size': f'{obj.width} x {obj.height}',
+                'aspect_ration': str(obj.aspect_ratio),
+                'megapixels': str(obj.megapixels),
+            }
+
+        # Exif data - Camera
+        camera_details: dict[str, str] = {}
+        for camera_field in (
+            'camera_make',
+            'camera_model',
+            'lens_model',
+            'focal_length',
+            'f_number',
+            'exposude_time',
+            'iso',
+        ):
+            if getattr(obj, camera_field, None) is not None:
+                camera_details[camera_field.replace('_', ' ')] = getattr(
+                    obj, camera_field
+                )
+
+        if camera_details:
+            details['camera'] = camera_details
+
+        # Exif data - Location
+        location_details: dict[str, str] = {}
+        for location_field in (
+            'latitude',
+            'longitude',
+            'altitude',
+        ):
+            if getattr(obj, location_field, None) is not None:
+                location_details[location_field.replace('_', ' ')] = getattr(
+                    obj, location_field
+                )
+
+        if location_details:
+            details['location'] = location_details
+
+        return Details(title=title, subtitle=subtitle, details=details)
+
+
+class OutputFormatScene(OutputFormat[Scene]):
+    """Specific output formatter for scenes."""
+
+    def __init__(self, console: Console) -> None:
+        """Create the correct object."""
+        super().__init__(
+            Scene,
+            [
+                ModelField('ID', lambda image: image.id),
+                ModelField(
+                    'Status',
+                    lambda image: str(image.status.value).capitalize(),
+                ),
+                ModelField(
+                    ':glowing_star:',
+                    lambda image: ':glowing_star:' if image.favorite else '',
+                ),
+                ModelField('Video ID', lambda image: image.video_id),
+                ModelField('Video title', lambda image: image.video.title),
+                ModelField('Title', lambda image: image.title),
+                ModelField(
+                    'Effective title', lambda image: image.effective_title
+                ),
+                ModelField(
+                    'Start', lambda scene: _format_timepoint(scene.start)
+                ),
+                ModelField('End', lambda scene: _format_timepoint(scene.end)),
+                ModelField(
+                    'Labels',
+                    lambda image: (
+                        ', '.join([label.name for label in image.labels]) or ''
+                    ),
+                ),
+                ModelField(
+                    'Persons',
+                    lambda image: (
+                        ', '.join([person.name for person in image.persons])
+                        or ''
+                    ),
+                ),
+            ],
+            console,
+        )
+
+    @override
+    def _details(self, obj: Scene) -> Details:  # noqa: PLR0912
+        """Generate details for the details-view."""
+        # Titles
+        title = obj.title or ''
+        subtitle = obj.video.title
+
+        details: dict[str, dict[str, str]] = {}
 
         return Details(title=title, subtitle=subtitle, details=details)
 

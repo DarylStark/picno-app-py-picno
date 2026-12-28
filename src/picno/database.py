@@ -6,7 +6,10 @@ from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 
-from .model import Image, Label, Person, ResourceStatus
+from picno.specs_scenes import SceneSpecification
+from picno.specs_videos import VideoSpecification
+
+from .model import Image, Label, Person, ResourceStatus, Scene, Video
 from .specs_images import ImageSpecification
 from .specs_labels import LabelSpecification
 from .specs_persons import PersonSpecification
@@ -14,6 +17,17 @@ from .specs_persons import PersonSpecification
 SelectCallbackLabel = Callable[[Sequence[Label]], bool]
 SelectCallbackPerson = Callable[[Sequence[Person]], bool]
 SelectCallbackImage = Callable[[Sequence[Image]], bool]
+SelectCallbackVideo = Callable[[Sequence[Video]], bool]
+SelectCallbackScene = Callable[[Sequence[Scene]], bool]
+
+
+class UnsetType:
+    """Sentinal type."""
+
+    __slots__ = ()
+
+
+UNSET = UnsetType()
 
 
 class SortOrder(Enum):
@@ -38,6 +52,11 @@ class RetrieveOption(Enum):
     LOAD_PERSON_LABELS = 1
     LOAD_IMAGE_LABELS = 2
     LOAD_IMAGE_PERSONS = 3
+    LOAD_VIDEO_SCENES = 4
+    LOAD_VIDEO_LABELS = 5
+    LOAD_SCENE_VIDEO = 6
+    LOAD_SCENE_LABELS = 7
+    LOAD_SCENE_PERSONS = 8
 
 
 class Database(ABC):
@@ -159,6 +178,37 @@ class Database(ABC):
         """Create multiple images from mulitple image objects."""
 
     @abstractmethod
+    def create_videos_from_objects(
+        self, videos: Sequence[Video]
+    ) -> list[Video]:
+        """Create multiple videos from mulitple image objects."""
+
+    @abstractmethod
+    def delete_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> int:
+        """Delete scenes matching a specification."""
+
+    @abstractmethod
+    def create_scenes_from_objects(
+        self, scenes: Sequence[Scene]
+    ) -> list[Scene]:
+        """Create multiple scenes from mulitple scene objects."""
+
+    @abstractmethod
+    def create_scenes(
+        self,
+        video_id: int,
+        titles: Sequence[str],
+        starttime: float | None = None,
+        endtime: float | None = None,
+    ) -> list[Scene]:
+        """Create multiple scenes from multiple titles."""
+
+    @abstractmethod
     def get_images(
         self,
         *,
@@ -166,7 +216,27 @@ class Database(ABC):
         options: Sequence[RetrieveOption] | None = None,
         sorting: Sequence[SortField] | None = None,
     ) -> list[Image]:
-        """Method to retrieve (a subset of) the labels in the database."""
+        """Method to retrieve (a subset of) the images in the database."""
+
+    @abstractmethod
+    def get_videos(
+        self,
+        *,
+        specification: VideoSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Video]:
+        """Method to retrieve (a subset of) the videos in the database."""
+
+    @abstractmethod
+    def get_scenes(
+        self,
+        *,
+        specification: SceneSpecification | None = None,
+        options: Sequence[RetrieveOption] | None = None,
+        sorting: Sequence[SortField] | None = None,
+    ) -> list[Scene]:
+        """Method to retrieve (a subset of) the scenes in the database."""
 
     @abstractmethod
     def set_image_status(
@@ -177,6 +247,36 @@ class Database(ABC):
         select_callback: SelectCallbackImage | None = None,
     ) -> list[Image]:
         """Method to set the status of specific images."""
+
+    @abstractmethod
+    def set_scene_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the status of specific scenes."""
+
+    @abstractmethod
+    def set_scene_title(
+        self,
+        title: str | None,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the title of specific scenes."""
+
+    @abstractmethod
+    def set_video_status(
+        self,
+        status: ResourceStatus,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to set the status of specific videos."""
 
     @abstractmethod
     def add_label_to_images(
@@ -229,6 +329,37 @@ class Database(ABC):
         """Set the favorite flag for specific images."""
 
     @abstractmethod
+    def set_favorite_for_videos(
+        self,
+        favorite: bool,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Set the favorite flag for specific videos."""
+
+    @abstractmethod
+    def set_favorite_for_scenes(
+        self,
+        favorite: bool,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the favorite flag for specific scenes."""
+
+    @abstractmethod
+    def set_timestamp_for_scenes(
+        self,
+        starttime: float | None | UnsetType = UNSET,
+        endtime: float | None | UnsetType = UNSET,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the timestamp for scenes."""
+
+    @abstractmethod
     def rename_image(
         self,
         image_title: str,
@@ -237,3 +368,73 @@ class Database(ABC):
         select_callback: SelectCallbackImage | None = None,
     ) -> Image:
         """Rename a image."""
+
+    @abstractmethod
+    def rename_video(
+        self,
+        video_title: str,
+        new_title: str,
+        *,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> Video:
+        """Rename a video."""
+
+    @abstractmethod
+    def add_label_to_scenes(
+        self,
+        label: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to add a label to a scenes."""
+
+    @abstractmethod
+    def add_person_to_scenes(
+        self,
+        person: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to add a person to a scene."""
+
+    @abstractmethod
+    def remove_label_from_scenes(
+        self,
+        label: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to remove a label from scenes."""
+
+    @abstractmethod
+    def remove_person_from_scenes(
+        self,
+        person: str,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to remove a person from scenes."""
+
+    @abstractmethod
+    def add_label_to_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to add a label to videos."""
+
+    @abstractmethod
+    def remove_label_from_videos(
+        self,
+        label: str,
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Method to remove a label from videos."""

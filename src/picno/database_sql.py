@@ -29,6 +29,7 @@ from picno.specs_scenes import SceneSpecification
 from picno.specs_videos import NameIsVideoSpec, VideoSpecification
 
 from .database import (
+    UNSET,
     Database,
     LabelSpecification,
     RetrieveOption,
@@ -39,6 +40,7 @@ from .database import (
     SelectCallbackVideo,
     SortField,
     SortOrder,
+    UnsetType,
 )
 from .exceptions import (
     CallbackAbortedError,
@@ -1212,6 +1214,31 @@ class DatabaseSql(Database):
         return self._update_resources(
             Scene,
             {'favorite': favorite},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+    @override
+    def set_timestamp_for_scenes(
+        self,
+        starttime: float | None | UnsetType = UNSET,
+        endtime: float | None | UnsetType = UNSET,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the timestamp for scenes."""
+        change_dict: dict[str, float | None] = {}
+
+        if not isinstance(starttime, UnsetType):
+            change_dict['start'] = starttime
+        if not isinstance(endtime, UnsetType):
+            change_dict['end'] = endtime
+
+        return self._update_resources(
+            Scene,
+            change_dict,
             specification=specification,
             select_callback=select_callback,
             callback_before_updating=False,

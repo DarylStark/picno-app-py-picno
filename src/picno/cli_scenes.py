@@ -11,7 +11,7 @@ from picno.cli_helpers import (
     with_sort_field,
 )
 from picno.cli_output import OutputFormatScene
-from picno.database import RetrieveOption, SortField
+from picno.database import UNSET, RetrieveOption, SortField, UnsetType
 from picno.model import (
     ResourceStatus,
     Scene,
@@ -167,3 +167,59 @@ def unfavorite(
         select_callback=select_callback,
     )
     console.print(f'Removed the favorite flag for {len(scenes)} scenes')
+
+
+@scenes.command(
+    name='set-time',
+    help='Set a specific time for the scene. At least one of --starttime '
+    'and --endtime has to be given. With the remove flags you can remove a '
+    'specific time.',
+)
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def set_time(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    starttime: str | None = Option(
+        default=None, help='The start timepoint in hh:mm:ss format'
+    ),
+    endtime: str | None = Option(
+        default=None, help='The end timepoint in hh:mm:ss format'
+    ),
+    remove_starttime: bool = Option(
+        default=False, help='Remove the starttime.'
+    ),
+    remove_endtime: bool = Option(default=False, help='Remove the endtime.'),
+) -> None:
+    """Set the timestamp for scenes."""
+    if starttime is not None and remove_starttime:
+        raise BadParameter(
+            '--starttime cannot be combined with --remove-starttime'
+        )
+    if endtime is not None and remove_endtime:
+        raise BadParameter('--endtime cannot be combined with --remove-endtime')
+
+    starttime_value: float | None | UnsetType = UNSET
+    if remove_starttime:
+        starttime_value = None
+    elif starttime is not None:
+        starttime_value = _timepoint_to_seconds(starttime)
+
+    endtime_value: float | None | UnsetType = UNSET
+    if remove_endtime:
+        endtime_value = None
+    elif endtime is not None:
+        endtime_value = _timepoint_to_seconds(endtime)
+
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    scenes = db.set_timestamp_for_scenes(
+        starttime=starttime_value,
+        endtime=endtime_value,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Updated the timestamp for {len(scenes)} scenes')

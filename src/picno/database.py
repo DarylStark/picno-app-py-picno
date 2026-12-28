@@ -21,6 +21,15 @@ SelectCallbackVideo = Callable[[Sequence[Video]], bool]
 SelectCallbackScene = Callable[[Sequence[Scene]], bool]
 
 
+class UnsetType:
+    """Sentinal type."""
+
+    __slots__ = ()
+
+
+UNSET = UnsetType()
+
+
 class SortOrder(Enum):
     """Specify a sorting order."""
 
@@ -306,6 +315,17 @@ class Database(ABC):
         select_callback: SelectCallbackScene | None = None,
     ) -> list[Scene]:
         """Set the favorite flag for specific scenes."""
+
+    @abstractmethod
+    def set_timestamp_for_scenes(
+        self,
+        starttime: float | None | UnsetType = UNSET,
+        endtime: float | None | UnsetType = UNSET,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Set the timestamp for scenes."""
 
     @abstractmethod
     def rename_image(

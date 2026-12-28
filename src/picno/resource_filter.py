@@ -4,8 +4,10 @@ import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from types import NoneType, UnionType
-from typing import Any, Self, get_args, override
+from typing import Any, Self, get_args, get_type_hints, override
 
+from sqlalchemy import inspect as sqlalchemy_inspect
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlmodel import SQLModel
 
 from picno.model import (
@@ -448,7 +450,21 @@ class ResourceFilterBuilder[SqlTable: SQLModel]:
     def _generate_fields(self) -> None:
         """Generate the field list."""
         self._generate_from_model_fields()
+        self._generate_from_model_hybrid_properties()
         self._generate_from_model_relationship_fields()
+
+    def _add_model_field(self, field_name: str, annotation: Any) -> None:  # noqa: ANN401
+        """Add a filter field from a model annotation."""
+        value_types: dict[type, type[FilterValue]] = {
+            str: FilterValueStr,
+            int: FilterValueInt,
+        }
+        field_type = self._get_type_from_annotation(annotation)
+        self._fields[field_name] = FilterFieldModelField(
+            name=field_name,
+            type=field_type,
+            value_type=value_types.get(field_type, FilterValueGeneric),
+        )
 
     def _generate_from_model_relationship_fields(self) -> None:
         """Generate fields from the model fields."""
@@ -466,19 +482,35 @@ class ResourceFilterBuilder[SqlTable: SQLModel]:
                 relationship_filter=relationship_filter,
             )
 
+    def _generate_from_model_hybrid_properties(self) -> None:
+        """Generate fields from typed hybrid properties on the model."""
+        mapper = sqlalchemy_inspect(self._model)
+        if mapper is None:
+            raise TypeError(
+                f'{self._model.__name__} is not a mapped SQLAlchemy model'
+            )
+
+        descriptors = mapper.all_orm_descriptors
+        for field_name, descriptor in descriptors.items():
+            if field_name in self._fields or not isinstance(
+                descriptor, hybrid_property
+            ):
+                continue
+
+            if (
+                descriptor.fget is None
+                or field_name != descriptor.fget.__name__
+            ):
+                continue
+
+            annotation = get_type_hints(descriptor.fget).get('return')
+            if annotation is not None:
+                self._add_model_field(field_name, annotation)
+
     def _generate_from_model_fields(self) -> None:
         """Generate fields from the model fields."""
         for field_name, field_type in self._model.model_fields.items():
-            value_types: dict[type, type[FilterValue]] = {
-                str: FilterValueStr,
-                int: FilterValueInt,
-            }
-            annotation = self._get_type_from_annotation(field_type.annotation)
-            self._fields[field_name] = FilterFieldModelField(
-                name=field_name,
-                type=annotation,
-                value_type=value_types.get(annotation, FilterValueGeneric),
-            )
+            self._add_model_field(field_name, field_type.annotation)
 
     @property
     def fields(self) -> dict[str, FilterField]:

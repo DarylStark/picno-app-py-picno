@@ -256,6 +256,16 @@ class Database(ABC):
         """Method to set the status of specific scenes."""
 
     @abstractmethod
+    def set_scene_title(
+        self,
+        title: str | None,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the title of specific scenes."""
+
+    @abstractmethod
     def set_video_status(
         self,
         status: ResourceStatus,

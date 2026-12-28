@@ -1124,6 +1124,25 @@ class DatabaseSql(Database):
         return rv
 
     @override
+    def set_scene_title(
+        self,
+        title: str | None,
+        *,
+        specification: SceneSpecification | None = None,
+        select_callback: SelectCallbackScene | None = None,
+    ) -> list[Scene]:
+        """Method to set the title of specific scenes."""
+        rv = self._update_resources(
+            Scene,
+            {'title': title},
+            specification=specification,
+            select_callback=select_callback,
+            callback_before_updating=False,
+        )
+
+        return rv
+
+    @override
     def set_video_status(
         self,
         status: ResourceStatus,

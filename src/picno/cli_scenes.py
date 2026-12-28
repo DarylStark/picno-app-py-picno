@@ -240,3 +240,46 @@ def rm(
         select_callback=select_callback,
     )
     console.print(f'Deleted {labels} labels')
+
+
+@scenes.command(name='mv', help='Rename scenes')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def mv(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    new_title: str = Argument(help='The title to set'),
+) -> None:
+    """Delete a scene."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    labels = db.set_scene_title(
+        title=new_title,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Updated {len(labels)} labels')
+
+
+@scenes.command(name='remove-title', help='Remove the title for a scene')
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+def remove_title(
+    _force: bool,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+) -> None:
+    """Delete a scene."""
+    (_, _, db, console) = get_initialized_project(ctx)
+    select_callback = create_update_confirm_callback(
+        _force, console, 'effective_title'
+    )
+    labels = db.set_scene_title(
+        title=None,
+        specification=_filter.as_spec(),
+        select_callback=select_callback,
+    )
+    console.print(f'Updated {len(labels)} labels')

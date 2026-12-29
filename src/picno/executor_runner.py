@@ -54,6 +54,10 @@ class ExecutorRunner:
         """
         if profile:
             name = f'{name}:{profile}'
+            if name not in self._structure.executors:
+                # TOOD: Custom error
+                raise TypeError(f'Profile "{profile}" not found in settings')
+
         default_options = self._structure.executors.get(name, {})
         merged_options = {**default_options, **(options or {})}
         return merged_options

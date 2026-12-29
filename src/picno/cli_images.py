@@ -68,7 +68,9 @@ def ls(
 @images.command(name='set-status', help='Set the status for images')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def set_status(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Image],
     ctx: Context,
@@ -88,7 +90,9 @@ def set_status(
 @images.command(name='label', help='Label specific images')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def label(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Image],
     ctx: Context,
@@ -108,7 +112,9 @@ def label(
 @images.command(name='unlabel', help='Unlabel specific images')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def unlabel(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Image],
     ctx: Context,
@@ -128,7 +134,9 @@ def unlabel(
 @images.command(name='favorite', help='Favorite specific images')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def favorite(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Image],
     ctx: Context,
@@ -147,7 +155,9 @@ def favorite(
 @images.command(name='unfavorite', help='Unfavorite specific images')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def unfavorite(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Image],
     ctx: Context,
@@ -165,7 +175,9 @@ def unfavorite(
 
 @images.command(name='mv', help='Rename a image')
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def mv(
+    _sort: list[SortField] | None,
     _force: bool,
     ctx: Context,
     old_title: str = Argument(help='Current title of the image'),
@@ -222,7 +234,9 @@ def exec(
 @images.command(name='tag-person', help='Tag a person for specific labels')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def tag_person(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Image],
     ctx: Context,
@@ -242,7 +256,9 @@ def tag_person(
 @images.command(name='untag-person', help='Untag a person from specific images')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def untag_person(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Image],
     ctx: Context,

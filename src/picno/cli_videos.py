@@ -68,7 +68,9 @@ def ls(
 @videos.command(name='set-status', help='Set the status for videos')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def set_status(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Video],
     ctx: Context,
@@ -88,7 +90,9 @@ def set_status(
 @videos.command(name='favorite', help='Favorite specific videos')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def favorite(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Video],
     ctx: Context,
@@ -107,7 +111,9 @@ def favorite(
 @videos.command(name='unfavorite', help='Unfavorite specific videos')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def unfavorite(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Video],
     ctx: Context,
@@ -125,7 +131,9 @@ def unfavorite(
 
 @videos.command(name='mv', help='Rename a video')
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def mv(
+    _sort: list[SortField] | None,
     _force: bool,
     ctx: Context,
     old_title: str = Argument(help='Current title of the video'),
@@ -141,7 +149,9 @@ def mv(
 @videos.command(name='label', help='Label specific videos')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def label(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Video],
     ctx: Context,
@@ -161,7 +171,9 @@ def label(
 @videos.command(name='unlabel', help='Unlabel specific videos')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='title,id')
 def unlabel(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Video],
     ctx: Context,

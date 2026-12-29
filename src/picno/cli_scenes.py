@@ -6,9 +6,11 @@ from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
     create_delete_confirm_callback,
+    create_executor_confirm_callback,
     create_label_confirm_callback,
     create_unlabel_confirm_callback,
     create_update_confirm_callback,
+    get_executor_configuration,
     with_filters,
     with_force_flag,
     with_sort_field,
@@ -377,3 +379,47 @@ def untag_person(
         select_callback=select_callback,
     )
     console.print(f'Removed person "{person_name}" from {len(scenes)} scenes')
+
+
+@scenes.command(name='exec', help='Execute a command for specific scenes')
+@with_filters(filter_generator=filter_gen)
+@with_sort_field(default_sort='title,id')
+@with_force_flag()
+def exec(
+    _force: bool,
+    _sort: list[SortField] | None,
+    _filter: ResourceFilter[Scene],
+    ctx: Context,
+    executor: str = Argument(help='The executor to run'),
+    options: list[str] | None = Option(
+        default=None, help='Give options for the executor'
+    ),
+) -> None:
+    """Execute a specific command for specific videos."""
+    (_, pm, db, console) = get_initialized_project(ctx)
+
+    executor, profile, option_dict = get_executor_configuration(
+        executor, options
+    )
+
+    scenes = db.get_scenes(
+        specification=_filter.as_spec(),
+        sorting=_sort,
+        options=[
+            RetrieveOption.LOAD_SCENE_VIDEO,
+            RetrieveOption.LOAD_SCENE_LABELS,
+            RetrieveOption.LOAD_SCENE_PERSONS,
+        ],
+    )
+
+    run_callback = create_executor_confirm_callback(
+        _force, console, 'effective_title'
+    )
+
+    pm.run_executor(
+        executor=executor,
+        resources=scenes,
+        profile=profile,
+        options=option_dict,
+        run_callback=run_callback,
+    )

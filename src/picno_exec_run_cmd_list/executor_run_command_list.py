@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import override
 
 from picno.executor import Executor
-from picno.model import FileResource, Image, Video
+from picno.model import FileResource, Image, Scene, Video
 
 
 class RunCommandList(Executor):
@@ -55,5 +55,10 @@ class RunCommandList(Executor):
 
     @override
     def process_video(self, video: Video) -> None:
-        """Process a given image."""
+        """Process a given video."""
         self._process_file_resource(video)
+
+    @override
+    def process_scene(self, scene: Scene) -> None:
+        """Process a given scene."""
+        self._process_file_resource(scene.video)

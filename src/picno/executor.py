@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 from picno.exceptions import InvalidExecutorOptionsError
-from picno.model import Image, Video
+from picno.model import Image, Scene, Video
 
 
 class Executor(ABC):
@@ -41,4 +41,8 @@ class Executor(ABC):
 
     def process_video(self, video: Video) -> None:
         """Process a image."""
+        return None
+
+    def process_scene(self, scene: Scene) -> None:
+        """Process a scene."""
         return None

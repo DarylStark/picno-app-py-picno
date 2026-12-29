@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from importlib.metadata import entry_points
 from pathlib import Path
 
-from picno.model import Image, TableResource, Video
+from picno.model import Image, Scene, TableResource, Video
 
 from .executor import Executor
 from .project import Project
@@ -79,5 +79,7 @@ class ExecutorRunner:
                 executor.process_image(resource)
             if isinstance(resource, Video):
                 executor.process_video(resource)
+            if isinstance(resource, Scene):
+                executor.process_scene(resource)
 
         executor.done()

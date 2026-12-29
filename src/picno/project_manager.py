@@ -5,14 +5,13 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from enum import Enum
 from fractions import Fraction
-from importlib.metadata import entry_points
 from pathlib import Path
 
 from PIL import ExifTags
 from PIL import Image as PilImage
 from PIL.TiffImagePlugin import IFDRational
 
-from picno.executor import Executor
+from picno.executor_runner import ExecutorRunner
 from picno.specs_videos import (
     NameIsVideoSpec,
     PathNameIsVideoSpec,
@@ -100,6 +99,7 @@ class ProjectManager:
         self._structure = structure
         self._database: Database = DatabaseSql(self._structure.database_str)
         self._structure.set_sync_ignore_list_to_path()
+        self._runner = ExecutorRunner(self._structure)
 
     @property
     def database(self) -> Database:
@@ -455,19 +455,6 @@ class ProjectManager:
         if callback_sync_adding_done:
             callback_sync_adding_done(objects)
 
-    def _find_executor(
-        self, executor: str
-    ) -> Callable[[Path, dict[str, str] | None], Executor] | None:
-        """Find the executor for the given string."""
-        registered_execs = entry_points(group='picno.executors')
-        for executor_obj in registered_execs:
-            if executor_obj.name == executor:
-                factory = executor_obj.load()
-                if callable(factory):
-                    return factory
-
-        return None
-
     def exec_for_images(
         self,
         executor: str,
@@ -476,12 +463,4 @@ class ProjectManager:
         options: dict[str, str] | None = None,
     ) -> None:
         """Run a executor for images."""
-        executor_ep = self._find_executor(executor=executor)
-        if executor_ep:
-            executor_obj = executor_ep(self._structure.data_folder, options)
-            executor_obj.start()
-            for image in images:
-                executor_obj.process_image(image)
-            executor_obj.done()
-
-        pass
+        self._runner.run_executor(executor, resources=images, options=options)

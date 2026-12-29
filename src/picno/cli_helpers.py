@@ -15,6 +15,7 @@ from typer._click.core import Context
 from picno.cli_context import get_initialized_project
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.database import SortField, SortOrder
+from picno.model import TableResource
 
 from .exceptions import InvalidArgumentInputError
 
@@ -320,3 +321,84 @@ def create_unlabel_confirm_callback[T](
     return create_confirm_callback(
         force, console, Noun.UNLABELLING, resource_name_attr
     )
+
+
+def create_executor_confirm_callback(
+    force: bool,
+    console: Console,
+    resource_name_attr: str,
+) -> (
+    Callable[[Sequence[TableResource], str, dict[str, str] | None], bool] | None
+):
+    """Create a confirm callback for deleting items."""
+    if force:
+        return None
+
+    def confirm(
+        resources: Sequence[TableResource],
+        executor: str,
+        options: dict[str, str] | None = None,
+    ) -> bool:
+        if len(resources) == 0:
+            return True
+
+        question = (
+            f'Running executor [b]{executor}[/b] on '
+            f'[b]{len(resources)}[/b] resources:\n\n'
+        )
+
+        max_resources_to_display = console.height - 7
+        if options:
+            max_resources_to_display -= len(options) + 3
+
+        for resource in resources[0:max_resources_to_display]:
+            question += ' - "' + getattr(resource, resource_name_attr) + '"\n'
+        question += '\n'
+        if len(resources) > max_resources_to_display:
+            left = len(resources) - max_resources_to_display
+            question += (
+                f'[i]  (... and {left} other resources '
+                'not displayed ...)[/i]\n\n'
+            )
+
+        if options:
+            question += 'With the following options:\n\n'
+            for option, value in options.items():
+                question += f'- {option}: {value}\n'
+            question += '\n'
+
+        question += 'Do you want to continue?'
+        return Confirm.ask(question, console=console)
+
+    return confirm
+
+
+def get_executor_configuration(
+    executor: str, options: list[str] | None
+) -> tuple[str, str | None, dict[str, str] | None]:
+    """Get the configuration for a executor.
+
+    Returns a tuple with:
+    - The name of the executor
+    - The name of the profile (if given)
+    - The given options
+    """
+    profile: str | None = None
+
+    if ':' in executor:
+        splitted = executor.split(':')
+        executor = splitted[0]
+        profile = splitted[1]
+
+    option_dict: dict[str, str] | None = None
+    if options:
+        option_dict = {}
+        for option in options:
+            if not re.match(r'^[a-zA-Z0-9_]+=[a-zA-Z0-9_"/-]+$', option):
+                # TODO: Custom error
+                raise ValueError(
+                    'Option should follow the pattern option=value'
+                )
+            option_dict[option.split('=')[0]] = option.split('=')[1]
+
+    return (executor, profile, option_dict)

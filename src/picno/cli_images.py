@@ -1,15 +1,15 @@
 """Module with the `pico images` options."""
 
-import re
-
 from typer import Argument, Context, Option, Typer
 
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
+    create_executor_confirm_callback,
     create_label_confirm_callback,
     create_unlabel_confirm_callback,
     create_update_confirm_callback,
+    get_executor_configuration,
     with_filters,
     with_force_flag,
     with_sort_field,
@@ -180,7 +180,11 @@ def mv(
 
 @images.command(name='exec', help='Execute a command for specific images')
 @with_filters(filter_generator=filter_gen)
+@with_sort_field(default_sort='title,id')
+@with_force_flag()
 def exec(
+    _force: bool,
+    _sort: list[SortField] | None,
     _filter: ResourceFilter[Image],
     ctx: Context,
     executor: str = Argument(help='The executor to run'),
@@ -189,23 +193,29 @@ def exec(
     ),
 ) -> None:
     """Execute a specific command for specific images."""
-    (_, pm, _, console) = get_initialized_project(ctx)
+    (_, pm, db, console) = get_initialized_project(ctx)
 
-    # Parse the options
-    option_dict: dict[str, str] | None = None
-    if options:
-        option_dict = {}
-        for option in options:
-            if not re.match(r'^[a-zA-Z0-9_]+=[a-zA-Z0-9_-]+$', option):
-                raise ValueError(
-                    'Option should follow the pattern option=value'
-                )
-            option_dict[option.split('=')[0]] = option.split('=')[1]
+    executor, profile, option_dict = get_executor_configuration(
+        executor, options
+    )
 
-    pm.exec_for_images(
-        executor=executor,
+    images = db.get_images(
         specification=_filter.as_spec(),
+        options=[
+            RetrieveOption.LOAD_IMAGE_LABELS,
+            RetrieveOption.LOAD_IMAGE_PERSONS,
+        ],
+        sorting=_sort,
+    )
+
+    run_callback = create_executor_confirm_callback(_force, console, 'title')
+
+    pm.run_executor(
+        executor=executor,
+        resources=images,
+        profile=profile,
         options=option_dict,
+        run_callback=run_callback,
     )
 
 

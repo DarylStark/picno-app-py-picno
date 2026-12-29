@@ -1,7 +1,7 @@
 """Module with the project manager."""
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from enum import Enum
 from fractions import Fraction
@@ -11,13 +11,14 @@ from PIL import ExifTags
 from PIL import Image as PilImage
 from PIL.TiffImagePlugin import IFDRational
 
+from picno.executor_runner import ExecutorRunner
 from picno.specs_videos import (
     NameIsVideoSpec,
     PathNameIsVideoSpec,
     Sha256IsVideoSpec,
 )
 
-from .database import Database, RetrieveOption
+from .database import Database
 from .database_sql import DatabaseSql
 from .exceptions import (
     FileNotInDataDirectoryError,
@@ -25,12 +26,9 @@ from .exceptions import (
     NotAvailableForManagedError,
     VideoFileNotFoundError,
 )
-from .executor import Executor
-from .executor_run_command_list import create_run_command_list
-from .model import Image, ResourceStatus, Video
+from .model import Image, ResourceStatus, TableResource, Video
 from .project import Project, ProjectType
 from .specs_images import (
-    ImageSpecification,
     NameIsImageSpec,
     PathNameIsImageSpec,
     Sha256IsImageSpec,
@@ -100,8 +98,8 @@ class ProjectManager:
         """Set the project."""
         self._structure = structure
         self._database: Database = DatabaseSql(self._structure.database_str)
-
         self._structure.set_sync_ignore_list_to_path()
+        self._runner = ExecutorRunner(self._structure)
 
     @property
     def database(self) -> Database:
@@ -457,29 +455,31 @@ class ProjectManager:
         if callback_sync_adding_done:
             callback_sync_adding_done(objects)
 
-    def exec_for_images(
+    def run_executor(
         self,
         executor: str,
+        resources: Sequence[TableResource],
         *,
+        profile: str | None = None,
         options: dict[str, str] | None = None,
-        specification: ImageSpecification | None = None,
+        run_callback: Callable[
+            [Sequence[TableResource], str, dict[str, str] | None], bool
+        ]
+        | None = None,
     ) -> None:
         """Run a executor for images."""
-        images = self._database.get_images(
-            specification=specification,
-            options=[RetrieveOption.LOAD_IMAGE_LABELS],
-        )
+        run = True
 
-        executors: dict[
-            str, Callable[[Path, dict[str, str] | None], Executor]
-        ] = {'run_cmd_list': create_run_command_list}
+        if run_callback:
+            run = run_callback(
+                resources,
+                executor,
+                self._runner.get_options_for_executor(
+                    executor, options=options, profile=profile
+                ),
+            )
 
-        exec_type = executors.get(executor)
-        if not exec_type:
-            raise ValueError('Unknown executor')
-
-        exec = exec_type(self._structure.data_folder, options)
-        exec.start()
-        for image in images:
-            exec.process_image(image)
-        exec.done()
+        if run:
+            self._runner.run_executor(
+                executor, resources=resources, options=options, profile=profile
+            )

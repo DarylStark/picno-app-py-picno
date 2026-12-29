@@ -5,6 +5,14 @@ class PicnoError(Exception):
     """Base class for exceptions."""
 
 
+class ExecutorError(PicnoError):
+    """Errors for executors."""
+
+
+class InvalidExecutorOptionsError(ExecutorError):
+    """Error when options for a executor are invalid."""
+
+
 class ProjectError(PicnoError):
     """Errors for the project itself."""
 

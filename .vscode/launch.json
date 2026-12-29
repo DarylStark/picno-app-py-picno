@@ -84,7 +84,7 @@
             "args": [
                 "images",
                 "exec",
-                "run_cmd_list",
+                "run",
                 "--options",
                 "command=echo",
                 "--force"

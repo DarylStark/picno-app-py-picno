@@ -20,7 +20,7 @@ requires = ["uv_build>=0.12.19,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["picno", "picno_exec_run_cmd_list"]
+module-name = ["picno", "picno_exec_run"]
 
 [dependency-groups]
 dev = [
@@ -32,7 +32,7 @@ dev = [
 ]
 
 [project.entry-points."picno.executors"]
-run_cmd_list = "picno_exec_run_cmd_list:create_executor"
+run = "picno_exec_run:create_executor"
 
 [tool.ruff]
 line-length = 80

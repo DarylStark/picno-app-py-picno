@@ -8,7 +8,7 @@ from picno.executor import Executor
 from picno.model import FileResource, Image, Scene, Video
 
 
-class RunCommandList(Executor):
+class Run(Executor):
     """Executor to run a command with the media list."""
 
     def __init__(
@@ -27,11 +27,29 @@ class RunCommandList(Executor):
     def start(self) -> None:
         """Start method doesn't do anything."""
 
+    def _run_in_foreground(self, cmd_args: list[str]) -> None:
+        """Run the process in the foreground."""
+        subprocess.run(cmd_args, check=True)
+
+    def _run_in_background(self, cmd_args: list[str]) -> None:
+        """Run the process in the foreground."""
+        show_output = self._options.get('show_output', 'false')
+        if show_output.lower() in ('false', 'no'):
+            subprocess.Popen(
+                cmd_args,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        else:
+            subprocess.Popen(cmd_args)
+
     @override
     def done(self) -> None:
         """Execute the command with the file list."""
         cmd: str = self._options['command']
         args: list[str] = [cmd]
+        foreground = self._options.get('fg', 'False')
 
         if 'prearg' in self._options:
             args.append(self._options['prearg'])
@@ -42,7 +60,10 @@ class RunCommandList(Executor):
         if 'postarg' in self._options:
             args.append(self._options['postarg'])
 
-        subprocess.run(args, check=True)
+        if foreground.lower() not in ('false', 'no'):
+            self._run_in_foreground(args)
+        else:
+            self._run_in_background(args)
 
     def _process_file_resource(self, resource: FileResource) -> None:
         path = self._base_path / resource.physical_file

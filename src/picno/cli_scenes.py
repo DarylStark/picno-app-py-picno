@@ -113,7 +113,9 @@ def add(
 @scenes.command(name='set-status', help='Set the status for scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def set_status(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -135,7 +137,9 @@ def set_status(
 @scenes.command(name='favorite', help='Favorite specific scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def favorite(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -156,7 +160,9 @@ def favorite(
 @scenes.command(name='unfavorite', help='Unfavorite specific scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def unfavorite(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -182,7 +188,9 @@ def unfavorite(
 )
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def set_time(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -233,7 +241,9 @@ def set_time(
 @scenes.command(name='rm', help='Delete a scene')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def rm(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -253,7 +263,9 @@ def rm(
 @scenes.command(name='mv', help='Rename scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def mv(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -275,7 +287,9 @@ def mv(
 @scenes.command(name='remove-title', help='Remove the title for a scene')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def remove_title(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -296,7 +310,9 @@ def remove_title(
 @scenes.command(name='label', help='Label specific scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def label(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -318,7 +334,9 @@ def label(
 @scenes.command(name='unlabel', help='Unlabel specific scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def unlabel(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -340,7 +358,9 @@ def unlabel(
 @scenes.command(name='tag-person', help='Tag a person for specific scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def tag_person(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,
@@ -362,7 +382,9 @@ def tag_person(
 @scenes.command(name='untag-person', help='Untag a person from specific scenes')
 @with_filters(filter_generator=filter_gen)
 @with_force_flag()
+@with_sort_field(default_sort='effective_title,start,id')
 def untag_person(
+    _sort: list[SortField] | None,
     _force: bool,
     _filter: ResourceFilter[Scene],
     ctx: Context,

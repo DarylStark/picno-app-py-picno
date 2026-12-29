@@ -8,7 +8,7 @@ from picno.executor import Executor
 from picno.model import FileResource, Image, Scene, Video
 
 
-class RunCommandList(Executor):
+class Run(Executor):
     """Executor to run a command with the media list."""
 
     def __init__(

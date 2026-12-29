@@ -196,6 +196,13 @@ def exec(
     """Execute a specific command for specific images."""
     (_, pm, db, console) = get_initialized_project(ctx)
 
+    profile: str | None = None
+
+    if ':' in executor:
+        splitted = executor.split(':')
+        executor = splitted[0]
+        profile = splitted[1]
+
     # Parse the options
     option_dict: dict[str, str] | None = None
     if options:
@@ -221,6 +228,7 @@ def exec(
     pm.run_executor(
         executor=executor,
         resources=images,
+        profile=profile,
         options=option_dict,
         run_callback=run_callback,
     )

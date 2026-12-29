@@ -40,15 +40,38 @@ class ExecutorRunner:
             raise TypeError(f'Executor "{name}" not found')
         return executor_factory(self._structure.data_folder, options)
 
+    def get_options_for_executor(
+        self,
+        name: str,
+        *,
+        profile: str | None = None,
+        options: dict[str, str] | None = None,
+    ) -> dict[str, str]:
+        """Get the options for a runner.
+
+        This combines the given options with the default options or the options
+        for the profile.
+        """
+        if profile:
+            name = f'{name}:{profile}'
+        default_options = self._structure.executors.get(name, {})
+        merged_options = {**default_options, **(options or {})}
+        return merged_options
+
     def run_executor(
         self,
         name: str,
         resources: Sequence[TableResource],
         *,
+        profile: str | None = None,
         options: dict[str, str] | None = None,
     ) -> None:
         """Run a executor for the given items."""
-        executor = self._get_executor(name, options)
+        merged_options = self.get_options_for_executor(
+            name, options=options, profile=profile
+        )
+
+        executor = self._get_executor(name, merged_options)
         executor.start()
 
         for resource in resources:

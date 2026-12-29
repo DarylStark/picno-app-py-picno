@@ -460,6 +460,7 @@ class ProjectManager:
         executor: str,
         resources: Sequence[TableResource],
         *,
+        profile: str | None = None,
         options: dict[str, str] | None = None,
         run_callback: Callable[
             [Sequence[TableResource], str, dict[str, str] | None], bool
@@ -470,9 +471,15 @@ class ProjectManager:
         run = True
 
         if run_callback:
-            run = run_callback(resources, executor, options)
+            run = run_callback(
+                resources,
+                executor,
+                self._runner.get_options_for_executor(
+                    executor, options=options, profile=profile
+                ),
+            )
 
         if run:
             self._runner.run_executor(
-                executor, resources=resources, options=options
+                executor, resources=resources, options=options, profile=profile
             )

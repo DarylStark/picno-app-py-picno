@@ -21,6 +21,7 @@ class Project(BaseModel):
     project_type: ProjectType = ProjectType.UNMANAGED
     database_str: str
     sync_ignore: list[Path] = Field(default_factory=list)
+    executors: dict[str, dict[str, str]] = {}
 
     def set_sync_ignore_list_to_path(self) -> None:
         """Add the parent path to the sync_ignore list."""

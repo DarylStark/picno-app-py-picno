@@ -5,9 +5,11 @@ from typer import Argument, Context, Option, Typer
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
+    create_executor_confirm_callback,
     create_label_confirm_callback,
     create_unlabel_confirm_callback,
     create_update_confirm_callback,
+    get_executor_configuration,
     with_filters,
     with_force_flag,
     with_sort_field,
@@ -174,3 +176,44 @@ def unlabel(
         select_callback=select_callback,
     )
     console.print(f'Removed label "{label_name}" from {len(videos)} videos')
+
+
+@videos.command(name='exec', help='Execute a command for specific videos')
+@with_filters(filter_generator=filter_gen)
+@with_sort_field(default_sort='title,id')
+@with_force_flag()
+def exec(
+    _force: bool,
+    _sort: list[SortField] | None,
+    _filter: ResourceFilter[Video],
+    ctx: Context,
+    executor: str = Argument(help='The executor to run'),
+    options: list[str] | None = Option(
+        default=None, help='Give options for the executor'
+    ),
+) -> None:
+    """Execute a specific command for specific videos."""
+    (_, pm, db, console) = get_initialized_project(ctx)
+
+    executor, profile, option_dict = get_executor_configuration(
+        executor, options
+    )
+
+    videos = db.get_videos(
+        specification=_filter.as_spec(),
+        sorting=_sort,
+        options=[
+            RetrieveOption.LOAD_VIDEO_SCENES,
+            RetrieveOption.LOAD_VIDEO_LABELS,
+        ],
+    )
+
+    run_callback = create_executor_confirm_callback(_force, console, 'title')
+
+    pm.run_executor(
+        executor=executor,
+        resources=videos,
+        profile=profile,
+        options=option_dict,
+        run_callback=run_callback,
+    )

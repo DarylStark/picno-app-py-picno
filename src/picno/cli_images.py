@@ -1,7 +1,5 @@
 """Module with the `pico images` options."""
 
-import re
-
 from typer import Argument, Context, Option, Typer
 
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
@@ -11,6 +9,7 @@ from picno.cli_helpers import (
     create_label_confirm_callback,
     create_unlabel_confirm_callback,
     create_update_confirm_callback,
+    get_executor_configuration,
     with_filters,
     with_force_flag,
     with_sort_field,
@@ -196,23 +195,9 @@ def exec(
     """Execute a specific command for specific images."""
     (_, pm, db, console) = get_initialized_project(ctx)
 
-    profile: str | None = None
-
-    if ':' in executor:
-        splitted = executor.split(':')
-        executor = splitted[0]
-        profile = splitted[1]
-
-    # Parse the options
-    option_dict: dict[str, str] | None = None
-    if options:
-        option_dict = {}
-        for option in options:
-            if not re.match(r'^[a-zA-Z0-9_]+=[a-zA-Z0-9_"/-]+$', option):
-                raise ValueError(
-                    'Option should follow the pattern option=value'
-                )
-            option_dict[option.split('=')[0]] = option.split('=')[1]
+    executor, profile, option_dict = get_executor_configuration(
+        executor, options
+    )
 
     images = db.get_images(
         specification=_filter.as_spec(),

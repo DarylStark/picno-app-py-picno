@@ -371,3 +371,34 @@ def create_executor_confirm_callback(
         return Confirm.ask(question, console=console)
 
     return confirm
+
+
+def get_executor_configuration(
+    executor: str, options: list[str] | None
+) -> tuple[str, str | None, dict[str, str] | None]:
+    """Get the configuration for a executor.
+
+    Returns a tuple with:
+    - The name of the executor
+    - The name of the profile (if given)
+    - The given options
+    """
+    profile: str | None = None
+
+    if ':' in executor:
+        splitted = executor.split(':')
+        executor = splitted[0]
+        profile = splitted[1]
+
+    option_dict: dict[str, str] | None = None
+    if options:
+        option_dict = {}
+        for option in options:
+            if not re.match(r'^[a-zA-Z0-9_]+=[a-zA-Z0-9_"/-]+$', option):
+                # TODO: Custom error
+                raise ValueError(
+                    'Option should follow the pattern option=value'
+                )
+            option_dict[option.split('=')[0]] = option.split('=')[1]
+
+    return (executor, profile, option_dict)

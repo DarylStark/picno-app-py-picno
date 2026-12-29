@@ -322,7 +322,6 @@ class ResourceFilterField[SqlTable: SQLModel]:
     """A class that specifies a field that is filtered on."""
 
     field: str
-    # TODO: Reanme these fields; they are not specs!
     any_spec: list[FilterValue] = field(default_factory=list)
     all_spec: list[FilterValue] = field(default_factory=list)
 

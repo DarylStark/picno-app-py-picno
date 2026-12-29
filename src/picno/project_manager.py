@@ -26,7 +26,7 @@ from .exceptions import (
     NotAvailableForManagedError,
     VideoFileNotFoundError,
 )
-from .model import Image, ResourceStatus, Video
+from .model import Image, ResourceStatus, TableResource, Video
 from .project import Project, ProjectType
 from .specs_images import (
     NameIsImageSpec,
@@ -455,12 +455,24 @@ class ProjectManager:
         if callback_sync_adding_done:
             callback_sync_adding_done(objects)
 
-    def exec_for_images(
+    def run_executor(
         self,
         executor: str,
-        images: Sequence[Image],
+        resources: Sequence[TableResource],
         *,
         options: dict[str, str] | None = None,
+        run_callback: Callable[
+            [Sequence[TableResource], str, dict[str, str] | None], bool
+        ]
+        | None = None,
     ) -> None:
         """Run a executor for images."""
-        self._runner.run_executor(executor, resources=images, options=options)
+        run = True
+
+        if run_callback:
+            run = run_callback(resources, executor, options)
+
+        if run:
+            self._runner.run_executor(
+                executor, resources=resources, options=options
+            )

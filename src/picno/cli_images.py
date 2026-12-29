@@ -7,6 +7,7 @@ from typer import Argument, Context, Option, Typer
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.cli_helpers import (
     OutputFormat,
+    create_executor_confirm_callback,
     create_label_confirm_callback,
     create_unlabel_confirm_callback,
     create_update_confirm_callback,
@@ -181,7 +182,9 @@ def mv(
 @images.command(name='exec', help='Execute a command for specific images')
 @with_filters(filter_generator=filter_gen)
 @with_sort_field(default_sort='title,id')
+@with_force_flag()
 def exec(
+    _force: bool,
     _sort: list[SortField] | None,
     _filter: ResourceFilter[Image],
     ctx: Context,
@@ -213,10 +216,13 @@ def exec(
         sorting=_sort,
     )
 
-    pm.exec_for_images(
+    run_callback = create_executor_confirm_callback(_force, console, 'title')
+
+    pm.run_executor(
         executor=executor,
-        images=images,
+        resources=images,
         options=option_dict,
+        run_callback=run_callback,
     )
 
 

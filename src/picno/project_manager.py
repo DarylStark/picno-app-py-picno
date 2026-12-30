@@ -26,7 +26,7 @@ from .exceptions import (
     NotAvailableForManagedError,
     VideoFileNotFoundError,
 )
-from .model import Image, ResourceStatus, TableResource, Video
+from .model import FileResource, Image, ResourceStatus, TableResource, Video
 from .project import Project, ProjectType
 from .specs_images import (
     NameIsImageSpec,
@@ -106,7 +106,28 @@ class ProjectManager:
         """Property to retrieve the database object."""
         return self._database
 
-    def get_video_object_from_file(self, file: Path) -> Video:
+    def _set_file_metadata(self, resource: FileResource) -> None:
+        """Set the metadata for files."""
+        file = resource.physical_file
+        filestat = file.stat()
+        resource.file_size = filestat.st_size
+        resource.modified_datetime = datetime.fromtimestamp(
+            filestat.st_mtime, tz=UTC
+        )
+        resource.first_index = datetime.now(tz=UTC)
+
+        sha256 = hashlib.sha256()
+        with file.open('rb') as in_file:
+            for chunk in iter(lambda: in_file.read(1024 * 1024), b''):
+                sha256.update(chunk)
+        sha256_hex = sha256.hexdigest()
+        resource.sha256 = sha256_hex
+
+    def set_video_metadata(self, video: Video) -> None:
+        """Set the metadata for a Video object."""
+        self._set_file_metadata(video)
+
+    def create_video_object_from_file(self, file: Path) -> Video:
         """Create a video object from a file."""
         if not file.is_file():
             raise VideoFileNotFoundError(
@@ -115,67 +136,31 @@ class ProjectManager:
 
         video_obj = Video(physical_path=str(file), title=file.stem)
 
-        # Get file details
-        filestat = file.stat()
-        video_obj.file_size = filestat.st_size
-        video_obj.modified_datetime = datetime.fromtimestamp(
-            filestat.st_mtime, tz=UTC
-        )
-        video_obj.first_index = datetime.now(tz=UTC)
-
-        sha256 = hashlib.sha256()
-        with file.open('rb') as in_file:
-            for chunk in iter(lambda: in_file.read(1024 * 1024), b''):
-                sha256.update(chunk)
-        sha256_hex = sha256.hexdigest()
-        video_obj.sha256 = sha256_hex
+        # Update metadata
+        self.set_video_metadata(video=video_obj)
 
         return video_obj
 
-    def get_image_object_from_file(self, file: Path) -> Image:
-        """Create a image object from a file."""
-        if not file.is_file():
-            raise ImageFileNotFoundError(
-                f'Image "{file.resolve()}" is not found'
-            )
-
-        image_obj = Image(physical_path=str(file), title=file.stem)
-
-        # Get file details
-        filestat = file.stat()
-        image_obj.file_size = filestat.st_size
-        image_obj.modified_datetime = datetime.fromtimestamp(
-            filestat.st_mtime, tz=UTC
-        )
-        image_obj.first_index = datetime.now(tz=UTC)
-
-        sha256 = hashlib.sha256()
-        with file.open('rb') as in_file:
-            for chunk in iter(lambda: in_file.read(1024 * 1024), b''):
-                sha256.update(chunk)
-        sha256_hex = sha256.hexdigest()
-        image_obj.sha256 = sha256_hex
-
-        with PilImage.open(file) as img:
-            image_obj.width, image_obj.height = img.size
+    def _set_image_exif_data(self, image: Image) -> None:
+        """Set the Exif information for a Image object."""
+        with PilImage.open(image.physical_file) as img:
+            image.width, image.height = img.size
             exif = img.getexif()
             extended = exif.get_ifd(ExifTags.Base.ExifOffset)
 
             # Basic tags
-            image_obj.date = _parse_exif_datetime(
-                exif.get(306) or exif.get(36867)
-            )
-            image_obj.camera_make = exif.get(271)
-            image_obj.camera_model = exif.get(272)
-            image_obj.lens_model = exif.get(42036)
-            image_obj.orientation = exif.get(274)
+            image.date = _parse_exif_datetime(exif.get(306) or exif.get(36867))
+            image.camera_make = exif.get(271)
+            image.camera_model = exif.get(272)
+            image.lens_model = exif.get(42036)
+            image.orientation = exif.get(274)
 
             # Numeric tags
-            image_obj.focal_length = _to_float(extended.get(37386))
-            image_obj.f_number = _to_float(extended.get(33437))
-            image_obj.exposure_time = _to_float(extended.get(33434))
+            image.focal_length = _to_float(extended.get(37386))
+            image.f_number = _to_float(extended.get(33437))
+            image.exposure_time = _to_float(extended.get(33434))
             iso_val = extended.get(34855)
-            image_obj.iso = int(iso_val) if iso_val is not None else None
+            image.iso = int(iso_val) if iso_val is not None else None
 
             # Location
             gps = exif.get_ifd(34853) if exif else {}
@@ -184,9 +169,26 @@ class ProjectManager:
             lon = gps.get(4)
             lon_ref = gps.get(3)
             alt = gps.get(6)
-            image_obj.latitude = _dms_to_decimal(lat, lat_ref)
-            image_obj.longitude = _dms_to_decimal(lon, lon_ref)
-            image_obj.altitude = _to_float(alt)
+            image.latitude = _dms_to_decimal(lat, lat_ref)
+            image.longitude = _dms_to_decimal(lon, lon_ref)
+            image.altitude = _to_float(alt)
+
+    def set_image_metadata(self, image: Image) -> None:
+        """Set the metadata for a Image object."""
+        self._set_file_metadata(image)
+        self._set_image_exif_data(image)
+
+    def create_image_object_from_file(self, file: Path) -> Image:
+        """Create a image object from a file."""
+        if not file.is_file():
+            raise ImageFileNotFoundError(
+                f'Image "{file.resolve()}" is not found'
+            )
+
+        image_obj = Image(physical_path=str(file), title=file.stem)
+
+        # Update metadata
+        self.set_image_metadata(image=image_obj)
 
         return image_obj
 
@@ -361,7 +363,7 @@ class ProjectManager:
             media_type = media[1]
 
             if media_type == MediaType.IMAGE and self._is_new_image(media_path):
-                image_obj = self.get_image_object_from_file(media_path)
+                image_obj = self.create_image_object_from_file(media_path)
                 image_obj.physical_file = self._get_relative_path(media_path)
 
                 if (
@@ -384,7 +386,7 @@ class ProjectManager:
                 new_data.append(image_obj)
 
             if media_type == MediaType.VIDEO and self._is_new_video(media_path):
-                video_obj = self.get_video_object_from_file(media_path)
+                video_obj = self.create_video_object_from_file(media_path)
                 video_obj.physical_file = self._get_relative_path(media_path)
 
                 if (

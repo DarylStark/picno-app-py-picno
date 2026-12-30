@@ -1550,3 +1550,68 @@ class DatabaseSql(Database):
             ),
             select_callback=select_callback,
         )
+
+    @override
+    def transform_images(
+        self,
+        transform_fn: Callable[[Image], None],
+        *,
+        specification: ImageSpecification | None = None,
+        select_callback: SelectCallbackImage | None = None,
+    ) -> list[Image]:
+        """Transform one or more images."""
+        return self._transform_resources(
+            Image,
+            transform_fn,
+            specification=specification,
+            select_callback=select_callback,
+        )
+
+    def _transform_resources[SqlTable: SQLModel](
+        self,
+        model: type[SqlTable],
+        transform_fn: Callable[[SqlTable], None],
+        *,
+        specification: Specification[SqlTable] | None = None,
+        select_callback: Callable[[Sequence[SqlTable]], bool] | None = None,
+        callback_before_updating: bool = False,
+    ) -> list[SqlTable]:
+        updated_resources: list[SqlTable] = []
+        with Session(self._engine) as session:
+            resources = self._get_resources_with_session(
+                session, model, specification=specification
+            )
+
+            if (
+                select_callback
+                and callback_before_updating
+                and not select_callback(resources)
+            ):
+                session.rollback()
+                raise CallbackAbortedError(
+                    'Operation was cancelled by the selection callback.'
+                )
+
+            for resource in resources:
+                transform_fn(resource)
+                if (
+                    session.is_modified(resource)
+                    and resource not in updated_resources
+                ):
+                    updated_resources.append(resource)
+
+            if (
+                select_callback
+                and not callback_before_updating
+                and not select_callback(updated_resources)
+            ):
+                session.rollback()
+                raise CallbackAbortedError(
+                    'Operation was cancelled by the selection callback.'
+                )
+
+            session.commit()
+
+            for resource in updated_resources:
+                session.refresh(resource)
+        return updated_resources

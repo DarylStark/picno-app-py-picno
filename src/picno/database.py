@@ -438,3 +438,13 @@ class Database(ABC):
         select_callback: SelectCallbackVideo | None = None,
     ) -> list[Video]:
         """Method to remove a label from videos."""
+
+    @abstractmethod
+    def transform_images(
+        self,
+        transform_fn: Callable[[Image], None],
+        *,
+        specification: ImageSpecification | None = None,
+        select_callback: SelectCallbackImage | None = None,
+    ) -> list[Image]:
+        """Transform one or more images."""

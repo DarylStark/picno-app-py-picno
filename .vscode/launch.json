@@ -92,6 +92,19 @@
             "cwd": "${workspaceFolder}/tests/unmanaged_project",
             "python": "${workspaceFolder}/.venv/bin/python",
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Run app - unmanaged_project - images update-metadata",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "picno",
+            "args": [
+                "images",
+                "update-metadata"
+            ],
+            "cwd": "${workspaceFolder}/tests/unmanaged_project",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "console": "integratedTerminal"
         }
     ]
 }

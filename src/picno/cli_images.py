@@ -273,3 +273,23 @@ def untag_person(
         select_callback=select_callback,
     )
     console.print(f'Removed person "{person_name}" from {len(images)} images')
+
+
+@images.command(
+    name='update-metadata', help='Update the metadata for specific images'
+)
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+@with_sort_field(default_sort='title,id')
+def update_metadata(
+    _sort: list[SortField] | None,
+    _force: bool,
+    _filter: ResourceFilter[Image],
+    ctx: Context,
+) -> None:
+    """Update metadata for specific images."""
+    (_, mgr, db, console) = get_initialized_project(ctx)
+    images = db.transform_images(
+        mgr.set_image_metadata, specification=_filter.as_spec()
+    )
+    console.print(f'Update metadata for {len(images)} images')

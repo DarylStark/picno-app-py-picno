@@ -123,6 +123,10 @@ class ProjectManager:
         sha256_hex = sha256.hexdigest()
         resource.sha256 = sha256_hex
 
+    def set_video_metadata(self, video: Video) -> None:
+        """Set the metadata for a Video object."""
+        self._set_file_metadata(video)
+
     def create_video_object_from_file(self, file: Path) -> Video:
         """Create a video object from a file."""
         if not file.is_file():
@@ -133,12 +137,12 @@ class ProjectManager:
         video_obj = Video(physical_path=str(file), title=file.stem)
 
         # Update metadata
-        self._set_file_metadata(resource=video_obj)
+        self.set_video_metadata(video=video_obj)
 
         return video_obj
 
-    def _set_image_metadata(self, image: Image) -> None:
-        """Set the metadata for a Image object."""
+    def _set_image_exif_data(self, image: Image) -> None:
+        """Set the Exif information for a Image object."""
         with PilImage.open(image.physical_file) as img:
             image.width, image.height = img.size
             exif = img.getexif()
@@ -169,6 +173,11 @@ class ProjectManager:
             image.longitude = _dms_to_decimal(lon, lon_ref)
             image.altitude = _to_float(alt)
 
+    def set_image_metadata(self, image: Image) -> None:
+        """Set the metadata for a Image object."""
+        self._set_file_metadata(image)
+        self._set_image_exif_data(image)
+
     def create_image_object_from_file(self, file: Path) -> Image:
         """Create a image object from a file."""
         if not file.is_file():
@@ -179,8 +188,7 @@ class ProjectManager:
         image_obj = Image(physical_path=str(file), title=file.stem)
 
         # Update metadata
-        self._set_file_metadata(resource=image_obj)
-        self._set_image_metadata(image=image_obj)
+        self.set_image_metadata(image=image_obj)
 
         return image_obj
 

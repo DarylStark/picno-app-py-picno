@@ -271,7 +271,10 @@ class DatabaseSql(Database):
                     created_session.commit()
                 except IntegrityError as exc:
                     created_session.rollback()
-                    raise ResourceAlreadyExistsError from exc
+                    raise ResourceAlreadyExistsError(
+                        f'{type(obj).__name__} could not be created because '
+                        'a resource with the same unique value already exists.'
+                    ) from exc
                 created_session.refresh(obj)
                 return obj
         return self._create_resource_with_session(session, obj)
@@ -296,7 +299,10 @@ class DatabaseSql(Database):
                     created_session.commit()
                 except IntegrityError as exc:
                     created_session.rollback()
-                    raise ResourceAlreadyExistsError from exc
+                    raise ResourceAlreadyExistsError(
+                        'Resources could not be created because one or more '
+                        'resources with the same unique value already exist.'
+                    ) from exc
                 for obj in objs:
                     created_session.refresh(obj)
                 return objs
@@ -427,14 +433,20 @@ class DatabaseSql(Database):
             )
 
             if resource_a is None:
-                raise ResourceNotFoundError('Resource does not exist')
+                raise ResourceNotFoundError(
+                    f'{resource_type.__name__} with '
+                    f'{resource_search_field}="{resource_search_value}" '
+                    'does not exist.'
+                )
 
             resources = self._get_resources(
                 resources_type, specification=resource_spec, session=session
             )
 
             if select_callback and not select_callback(resources):
-                raise CallbackAbortedError
+                raise CallbackAbortedError(
+                    'Operation was cancelled by the selection callback.'
+                )
 
             for resource in resources:
                 if preprocessor is not None:
@@ -482,14 +494,20 @@ class DatabaseSql(Database):
             )
 
             if resource_a is None:
-                raise ResourceNotFoundError('Resource does not exist')
+                raise ResourceNotFoundError(
+                    f'{resource_type.__name__} with '
+                    f'{resource_search_field}="{resource_search_value}" '
+                    'does not exist.'
+                )
 
             resources = self._get_resources(
                 resources_type, specification=resource_spec, session=session
             )
 
             if select_callback and not select_callback(resources):
-                raise CallbackAbortedError
+                raise CallbackAbortedError(
+                    'Operation was cancelled by the selection callback.'
+                )
 
             for resource in resources:
                 statement = delete(link_table).where(
@@ -529,7 +547,9 @@ class DatabaseSql(Database):
                 and not select_callback(resources)
             ):
                 session.rollback()
-                raise CallbackAbortedError
+                raise CallbackAbortedError(
+                    'Operation was cancelled by the selection callback.'
+                )
 
             for resource in resources:
                 for field, value in new_data.items():
@@ -546,7 +566,9 @@ class DatabaseSql(Database):
                 and not select_callback(updated_resources)
             ):
                 session.rollback()
-                raise CallbackAbortedError
+                raise CallbackAbortedError(
+                    'Operation was cancelled by the selection callback.'
+                )
 
             session.commit()
 
@@ -745,7 +767,9 @@ class DatabaseSql(Database):
             )
             items = session.exec(statement_select).all()
             if not select_callback(items):
-                raise CallbackAbortedError
+                raise CallbackAbortedError(
+                    'Operation was cancelled by the selection callback.'
+                )
 
         statement_delete = self._build_delete_statement(
             model, specification=specification
@@ -765,7 +789,9 @@ class DatabaseSql(Database):
         try:
             return self._create_resources(objs)
         except ResourceAlreadyExistsError as exc:
-            raise LabelAlreadyExistsError('Douplicate labels added') from exc
+            raise LabelAlreadyExistsError(
+                'One or more labels with these names already exist.'
+            ) from exc
 
     @override
     def get_labels(
@@ -804,7 +830,7 @@ class DatabaseSql(Database):
         if len(rv) == 1:
             return rv[0]
 
-        raise LabelDoesNotExistError(f'Image {label_name} not found')
+        raise LabelDoesNotExistError(f'Label "{label_name}" does not exist.')
 
     @override
     def delete_labels(
@@ -833,7 +859,9 @@ class DatabaseSql(Database):
         try:
             return self._create_resources(objs)
         except ResourceAlreadyExistsError as exc:
-            raise PersonAlreadyExistsError('Douplicate persons added') from exc
+            raise PersonAlreadyExistsError(
+                'One or more persons with these names already exist.'
+            ) from exc
 
     @override
     def get_persons(
@@ -876,7 +904,7 @@ class DatabaseSql(Database):
         if len(rv) == 1:
             return rv[0]
 
-        raise PersonDoesNotExistError(f'Person {person_name} not found')
+        raise PersonDoesNotExistError(f'Person "{person_name}" does not exist.')
 
     @override
     def set_birthdate_for_persons(
@@ -1047,11 +1075,13 @@ class DatabaseSql(Database):
             options=[RetrieveOption.LOAD_VIDEO_SCENES],
         )
         if len(video) != 1:
-            raise VideoNotFoundError(f'Video with id {id} is not found.')
+            raise VideoNotFoundError(
+                f'Video with id {video_id} does not exist.'
+            )
 
         if not all([scene.title is not None for scene in video[0].scenes]):
             raise NotAllScenesHaveATitleError(
-                'Not all scenes have a title for this video.'
+                f'Not all scenes have a title for video {video_id}.'
             )
 
         for title in titles:
@@ -1386,14 +1416,14 @@ class DatabaseSql(Database):
                 callback_before_updating=True,
             )
         except IntegrityError as exc:
-            raise ImageAlreadyExistsError(
-                f'A video named "{new_title}" already exists.'
+            raise VideoAlreadyExistsError(
+                f'A video titled "{new_title}" already exists.'
             ) from exc
 
         if len(rv) == 1:
             return rv[0]
 
-        raise ImageDoesNotExistError(f'Video {video_title} not found')
+        raise VideoNotFoundError(f'Video "{video_title}" does not exist.')
 
     @override
     def add_label_to_scenes(

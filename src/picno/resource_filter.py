@@ -10,6 +10,11 @@ from sqlalchemy import inspect as sqlalchemy_inspect
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlmodel import SQLModel
 
+from picno.exceptions import (
+    FilterConfigurationError,
+    InvalidFilterFieldError,
+    InvalidFilterValueError,
+)
 from picno.model import (
     Image,
     ImageLabelLink,
@@ -105,8 +110,9 @@ class FilterValueStr[SqlTable: SQLModel](FilterValue[SqlTable, str]):
         )
 
         if not match or not match.group('value'):
-            # TODO: Custom exception
-            raise ValueError('Filter value is incorrect')
+            raise InvalidFilterValueError(
+                f'Invalid string filter value "{value}".'
+            )
 
         return FilterValueStr[SqlTable](
             model=model,
@@ -184,8 +190,9 @@ class FilterValueInt[SqlTable: SQLModel](
             if not match or (
                 match.group('low') is None and match.group('high') is None
             ):
-                # TODO: CustomException
-                raise ValueError(f'Incorrect value for integer: {value}')
+                raise InvalidFilterValueError(
+                    f'Invalid integer filter value "{value}".'
+                )
 
             low = match.group('low')
             high = match.group('high')
@@ -197,10 +204,13 @@ class FilterValueInt[SqlTable: SQLModel](
             high_value = None
             low_value = int(value) if value else None
 
-        if low_value and high_value and (int(low_value) > int(high_value)):
-            # TODO: CustomException
-            raise ValueError(
-                'Low value cannot be lower then high value: '
+        if (
+            low_value is not None
+            and high_value is not None
+            and int(low_value) > int(high_value)
+        ):
+            raise InvalidFilterValueError(
+                'The lower bound cannot be greater than the upper bound: '
                 f'{low_value} - {high_value}'
             )
 
@@ -257,7 +267,10 @@ class FilterValueRelation[SqlTable: SQLModel, ValueType](
     def _as_spec(self) -> Specification[SqlTable]:
         """Generate a specification for this filter."""
         if not self.relationship_filter:
-            raise TypeError('Relationshipfilter not set')
+            raise FilterConfigurationError(
+                f'Relationship filter is not configured for field '
+                f'"{self.field}".'
+            )
 
         rf = self.relationship_filter
 
@@ -404,9 +417,9 @@ class FilterFieldRelation[ValueType](FilterField[ValueType]):
             try:
                 new_value = int(value)  # ty: ignore[invalid-argument-type]
             except ValueError as exc:
-                # TODO: Custom exception
-                raise ValueError(
-                    'Value could not be converted to int: "{value}"'
+                raise InvalidFilterValueError(
+                    f'Value "{value}" for filter field "{self.name}" must '
+                    'be an integer.'
                 ) from exc
 
         return FilterValueRelation.from_value(
@@ -438,8 +451,7 @@ class ResourceFilterBuilder[SqlTable: SQLModel]:
             args = [x for x in get_args(annotation) if x is not NoneType]
             if len(args) == 1:
                 return args[0]
-            # TODO: Custom exception
-            raise TypeError(
+            raise FilterConfigurationError(
                 'Type annotation should only contain one non-None type. '
                 f'Received: {args}'
             )
@@ -485,7 +497,7 @@ class ResourceFilterBuilder[SqlTable: SQLModel]:
         """Generate fields from typed hybrid properties on the model."""
         mapper = sqlalchemy_inspect(self._model)
         if mapper is None:
-            raise TypeError(
+            raise FilterConfigurationError(
                 f'{self._model.__name__} is not a mapped SQLAlchemy model'
             )
 
@@ -546,8 +558,10 @@ class ResourceFilterBuilder[SqlTable: SQLModel]:
     ) -> None:
         """Create a Filter Value and append it to a Filter object."""
         if field_name not in self.fields:
-            # TODO: Custom exception
-            raise ValueError(f'Field "{field_name}" cannot be filtered on')
+            raise InvalidFilterFieldError(
+                f'Field "{field_name}" cannot be filtered on for '
+                f'{self._model.__name__}.'
+            )
 
         field = self.fields[field_name]
         flt_value = field.build_filter_value_type(self._model, value, is_any)

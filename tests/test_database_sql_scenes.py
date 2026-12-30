@@ -1,10 +1,59 @@
 """Tests for scene database queries."""
 
+import pytest
+
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.database import RetrieveOption, SortField, SortOrder
 from picno.database_sql import DatabaseSql
+from picno.exceptions import (
+    FilterError,
+    InvalidFilterFieldError,
+    InvalidFilterValueError,
+    VideoAlreadyExistsError,
+    VideoNotFoundError,
+)
 from picno.model import Scene, Video
 from picno.resource_filter import ResourceFilterBuilder
+
+
+def test_renaming_video_uses_video_specific_errors(
+    empty_db: DatabaseSql,
+) -> None:
+    """Report a missing or duplicate video with the matching exception."""
+    empty_db.create_videos_from_objects(
+        [
+            Video(physical_path='first.mp4', title='First'),
+            Video(physical_path='second.mp4', title='Second'),
+        ]
+    )
+
+    with pytest.raises(VideoAlreadyExistsError, match='Second'):
+        empty_db.rename_video('First', 'Second')
+
+    with pytest.raises(VideoNotFoundError, match='Missing'):
+        empty_db.rename_video('Missing', 'Third')
+
+
+def test_missing_video_error_reports_the_requested_id(
+    empty_db: DatabaseSql,
+) -> None:
+    """Include the requested video ID in the missing-video message."""
+    with pytest.raises(VideoNotFoundError, match='999'):
+        empty_db.create_scenes(video_id=999, titles=['Opening'])
+
+
+def test_invalid_filter_input_raises_filter_errors() -> None:
+    """Use filter-specific errors for invalid values and fields."""
+    builder = ResourceFilterBuilder(Scene)
+
+    with pytest.raises(InvalidFilterValueError, match='integer'):
+        builder.convert_arguments_to_filter_objects({'id': 'not-an-integer'})
+
+    with pytest.raises(InvalidFilterFieldError, match='unknown'):
+        builder.convert_arguments_to_filter_objects({'unknown': 'value'})
+
+    assert issubclass(InvalidFilterValueError, FilterError)
+    assert issubclass(InvalidFilterFieldError, FilterError)
 
 
 def test_scenes_can_be_sorted_by_effective_title(

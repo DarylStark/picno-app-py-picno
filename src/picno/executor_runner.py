@@ -6,6 +6,7 @@ from pathlib import Path
 
 from picno.model import Image, Scene, TableResource, Video
 
+from .exceptions import ExecutorNotFoundError, ExecutorProfileNotFoundError
 from .executor import Executor
 from .project import Project
 
@@ -36,8 +37,7 @@ class ExecutorRunner:
         """Configure a executor or give a error when it's not found."""
         executor_factory = self._find_executor_factory(name)
         if not executor_factory:
-            # TODO: Custom exception
-            raise TypeError(f'Executor "{name}" not found')
+            raise ExecutorNotFoundError(f'Executor "{name}" is not registered.')
         return executor_factory(self._structure.data_folder, options)
 
     def get_options_for_executor(
@@ -53,10 +53,13 @@ class ExecutorRunner:
         for the profile.
         """
         if profile:
-            name = f'{name}:{profile}'
+            executor_name = name
+            name = f'{executor_name}:{profile}'
             if name not in self._structure.executors:
-                # TOOD: Custom error
-                raise TypeError(f'Profile "{profile}" not found in settings')
+                raise ExecutorProfileNotFoundError(
+                    f'Profile "{profile}" is not configured for executor '
+                    f'"{executor_name}".'
+                )
 
         default_options = self._structure.executors.get(name, {})
         merged_options = {**default_options, **(options or {})}

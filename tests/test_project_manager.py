@@ -21,7 +21,7 @@ def test_get_image_object_from_file_invalid_file() -> None:
     )
 
     with pytest.raises(ImageFileNotFoundError):
-        manager.get_image_object_from_file(
+        manager.create_image_object_from_file(
             Path('./tests/unmanaged_project/not_existing.jpg')
         )
 
@@ -38,7 +38,7 @@ def test_get_image_object_from_file_valid_file() -> None:
     )
 
     filename = Path('./tests/unmanaged_project/image_001.jpg')
-    image = manager.get_image_object_from_file(filename)
+    image = manager.create_image_object_from_file(filename)
 
     assert image.physical_file == filename
     assert image.title == 'image_001'

@@ -117,7 +117,9 @@ class OutputFormat[SqlTable: SQLModel](ABC):
                 return f'{size:.{precision}f} {unit}'
             size /= 1024
 
-        raise InvalidFileSizeError('File size invalid')
+        raise InvalidFileSizeError(
+            'File size is outside the supported display range.'
+        )
 
 
 class OutputFormatImages(OutputFormat[Image]):

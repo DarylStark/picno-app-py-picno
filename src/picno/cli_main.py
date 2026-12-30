@@ -20,6 +20,8 @@ from .exceptions import (
     CallbackAbortedError,
     CliError,
     DatabaseError,
+    ExecutorError,
+    FilterError,
     ProjectError,
     ProjectParseError,
 )
@@ -61,7 +63,9 @@ def context(
                 Project.model_validate_json(project_file.read_text())
             )
         except ValidationError as err:
-            raise ProjectParseError from err
+            raise ProjectParseError(
+                f'Project file "{project_file}" contains invalid data.'
+            ) from err
 
 
 def main() -> None:
@@ -75,6 +79,10 @@ def main() -> None:
         err_console.print(f'[red][b]CLI error:[/b][/red] {e}')
     except CallbackAbortedError:
         sys.exit(0)
+    except ExecutorError as e:
+        err_console.print(f'[red][b]Executor error:[/b][/red] {e}')
+    except FilterError as e:
+        err_console.print(f'[red][b]Filter error:[/b][/red] {e}')
     except ProjectError as e:
         err_console.print(f'[red][b]Project error:[/b][/red] {e}')
     except DatabaseError as e:

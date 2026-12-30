@@ -17,7 +17,12 @@ from picno.cli_filter_arg_generator import CliFilterArgGenerator
 from picno.database import SortField, SortOrder
 from picno.model import TableResource
 
-from .exceptions import InvalidArgumentInputError
+from .exceptions import (
+    InvalidArgumentInputError,
+    InvalidCliContextError,
+    InvalidExecutorOptionInputError,
+    InvalidSortInputError,
+)
 
 
 class OutputFormat(Enum):
@@ -147,7 +152,7 @@ def process_force(params: dict[Any, bool], all_kwargs: dict[Any, str]) -> bool: 
     """Processor the `force` flag."""
     ctx = all_kwargs.get('ctx')
     if not isinstance(ctx, Context):
-        raise TypeError('No valid context given')
+        raise InvalidCliContextError('A valid CLI context is required.')
 
     if 'force' in params and 'ctx' in all_kwargs:
         (cli_ctx, _, _, _) = get_initialized_project(ctx)
@@ -204,8 +209,10 @@ def process_sorting_str(
         )
 
         if not match or not match.group('fieldname'):
-            # TODO: Custom exception
-            raise ValueError('Sort column is incorrect')
+            raise InvalidSortInputError(
+                f'Invalid sort field "{field}". Use a field name optionally '
+                'prefixed with "^" or "_".'
+            )
 
         fieldname = match.group('fieldname')
         order = SortOrder.DESC if match.group('reverse') else SortOrder.ASC
@@ -395,9 +402,10 @@ def get_executor_configuration(
         option_dict = {}
         for option in options:
             if not re.match(r'^[a-zA-Z0-9_]+=[a-zA-Z0-9_"/-]+$', option):
-                # TODO: Custom error
-                raise ValueError(
-                    'Option should follow the pattern option=value'
+                raise InvalidExecutorOptionInputError(
+                    f'Invalid executor option "{option}". Expected '
+                    'option=value with letters, numbers, underscores, quotes, '
+                    'slashes, or hyphens.'
                 )
             option_dict[option.split('=')[0]] = option.split('=')[1]
 

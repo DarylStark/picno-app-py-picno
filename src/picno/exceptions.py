@@ -6,31 +6,39 @@ class PicnoError(Exception):
 
 
 class ExecutorError(PicnoError):
-    """Errors for executors."""
+    """Base class for executor errors."""
 
 
 class InvalidExecutorOptionsError(ExecutorError):
     """Error when options for a executor are invalid."""
 
 
+class ExecutorNotFoundError(ExecutorError):
+    """Error when an executor is not registered."""
+
+
+class ExecutorProfileNotFoundError(ExecutorError):
+    """Error when an executor profile is not configured."""
+
+
 class ProjectError(PicnoError):
-    """Errors for the project itself."""
+    """Base class for project errors."""
 
 
 class ImageFileNotFoundError(ProjectError):
-    """Error for when a given image is not found."""
+    """Error when an image file cannot be found."""
 
 
 class VideoFileNotFoundError(ProjectError):
-    """Error for when a given image is not found."""
+    """Error when a video file cannot be found."""
 
 
 class FileNotInDataDirectoryError(ProjectError):
-    """Error when a file is not in de data directory."""
+    """Error when a file is outside the project's data directory."""
 
 
 class NotAvailableForManagedError(ProjectError):
-    """Error when a task is performed that is not available for this project."""
+    """Error when an operation is unavailable for managed projects."""
 
 
 class CliError(PicnoError):
@@ -39,6 +47,18 @@ class CliError(PicnoError):
 
 class InvalidArgumentInputError(CliError):
     """Error for invalid input into the CLI arguments."""
+
+
+class InvalidSortInputError(InvalidArgumentInputError):
+    """Error when a CLI sort argument is malformed."""
+
+
+class InvalidExecutorOptionInputError(InvalidArgumentInputError):
+    """Error when a CLI executor option is malformed."""
+
+
+class InvalidCliContextError(CliError):
+    """Error when a CLI operation receives an invalid context."""
 
 
 class ProjectParseError(CliError):
@@ -61,12 +81,28 @@ class DatabaseError(PicnoError):
     """Base class for database errors."""
 
 
+class FilterError(PicnoError):
+    """Base class for resource-filter errors."""
+
+
+class InvalidFilterValueError(FilterError):
+    """Error when a resource-filter value is invalid."""
+
+
+class InvalidFilterFieldError(FilterError):
+    """Error when a resource field cannot be filtered."""
+
+
+class FilterConfigurationError(FilterError):
+    """Error when the resource-filter configuration is invalid."""
+
+
 class ResourceAlreadyExistsError(DatabaseError):
-    """Exception when a generic resource is created that already exists."""
+    """Exception when a resource with the same unique value already exists."""
 
 
 class ResourceNotFoundError(DatabaseError):
-    """Exception when a generic resource is not found."""
+    """Exception when a generic resource cannot be found."""
 
 
 class InvalidSortFieldForResourceError(DatabaseError):
@@ -74,11 +110,11 @@ class InvalidSortFieldForResourceError(DatabaseError):
 
 
 class PersonAlreadyExistsError(DatabaseError):
-    """Exception when a Person is created that already exists."""
+    """Exception when a person with the same unique value already exists."""
 
 
 class PersonDoesNotExistError(DatabaseError):
-    """Exception when a person doesn't exists that is searched for."""
+    """Exception when the requested person does not exist."""
 
 
 class PersonLabelLinkAlreadyExistsError(DatabaseError):
@@ -86,35 +122,35 @@ class PersonLabelLinkAlreadyExistsError(DatabaseError):
 
 
 class LabelAlreadyExistsError(DatabaseError):
-    """Exception when a Label is created that already exists."""
+    """Exception when a label with the same unique value already exists."""
 
 
 class LabelDoesNotExistError(DatabaseError):
-    """Exception when a label doesn't exists that is searched for."""
+    """Exception when the requested label does not exist."""
 
 
 class VideoNotFoundError(DatabaseError):
-    """Exception when a video doesn't exists that is searched for."""
+    """Exception when the requested video does not exist."""
 
 
 class NotAllScenesHaveATitleError(DatabaseError):
-    """Exception when a video has scenes with no titles."""
+    """Exception when one or more scenes in a video have no title."""
 
 
 class ImageAlreadyExistsError(DatabaseError):
-    """Exception when a Image is created that already exists."""
+    """Exception when an image with the same unique value already exists."""
 
 
 class SceneAlreadyExistsError(DatabaseError):
-    """Exception when a Image is created that already exists."""
+    """Exception when a scene with the same unique value already exists."""
 
 
 class VideoAlreadyExistsError(DatabaseError):
-    """Exception when a Image is created that already exists."""
+    """Exception when a video with the same unique value already exists."""
 
 
 class ImageDoesNotExistError(DatabaseError):
-    """Exception when a image doesn't exists that is searched for."""
+    """Exception when the requested image does not exist."""
 
 
 class ImageLabelLinkAlreadyExistsError(DatabaseError):

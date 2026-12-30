@@ -143,8 +143,8 @@ class OutputFormatImages(OutputFormat[Image]):
                 ModelField('Physical path', lambda image: image.physical_path),
                 ModelField(
                     'Size',
-                    lambda video: self._file_size_human_readable(
-                        video.file_size
+                    lambda image: self._file_size_human_readable(
+                        image.file_size
                     ),
                 ),
                 ModelField('Width', lambda image: image.width),
@@ -285,57 +285,59 @@ class OutputFormatVideo(OutputFormat[Video]):
         super().__init__(
             Video,
             [
-                ModelField('ID', lambda image: image.id),
+                ModelField('ID', lambda video: video.id),
                 ModelField(
                     'Status',
-                    lambda image: str(image.status.value).capitalize(),
+                    lambda video: str(video.status.value).capitalize(),
                 ),
                 ModelField(
                     ':glowing_star:',
-                    lambda image: ':glowing_star:' if image.favorite else '',
+                    lambda video: ':glowing_star:' if video.favorite else '',
                 ),
-                ModelField('Title', lambda image: image.title),
-                ModelField('Physical path', lambda image: image.physical_path),
+                ModelField('Title', lambda video: video.title),
+                ModelField('Physical path', lambda video: video.physical_path),
                 ModelField(
                     'Size',
                     lambda video: self._file_size_human_readable(
                         video.file_size
                     ),
                 ),
-                ModelField('Width', lambda image: image.width),
-                ModelField('Height', lambda image: image.height),
-                ModelField('FPS', lambda image: image.primary_video_fps),
+                ModelField('Width', lambda video: video.width),
+                ModelField('Height', lambda video: video.height),
+                ModelField('FPS', lambda video: video.primary_video_fps),
                 ModelField(
-                    'Duration', lambda image: _format_timepoint(image.duration)
+                    'Duration',
+                    lambda video: _format_timepoint(video.duration),
                 ),
-                ModelField('Megapixels', lambda image: image.megapixels),
+                ModelField('Megapixels', lambda video: video.megapixels),
                 ModelField(
-                    'Quality', lambda image: self._format_quality(image.quality)
+                    'Quality',
+                    lambda video: self._format_quality(video.quality),
                 ),
-                ModelField('Format', lambda image: image.format_long_name),
+                ModelField('Format', lambda video: video.format_long_name),
                 ModelField(
-                    'Video codec', lambda image: image.primary_video_codec
+                    'Video codec', lambda video: video.primary_video_codec
                 ),
-                ModelField('Audio', lambda image: image.primary_audio_codec),
-                ModelField('Datetime', lambda image: image.date or ''),
+                ModelField('Audio', lambda video: video.primary_audio_codec),
+                ModelField('Datetime', lambda video: video.date or ''),
                 ModelField(
-                    'Camera make', lambda image: image.camera_make or ''
+                    'Camera make', lambda video: video.camera_make or ''
                 ),
                 ModelField(
                     'Has location',
-                    lambda image: (
-                        image.latitude is not None
-                        and image.longitude is not None
+                    lambda video: (
+                        video.latitude is not None
+                        and video.longitude is not None
                     ),
                 ),
                 ModelField(
                     'Scenes',
-                    lambda image: len(image.scenes),
+                    lambda video: len(video.scenes),
                 ),
                 ModelField(
                     'Labels',
-                    lambda image: (
-                        ', '.join([label.name for label in image.labels]) or ''
+                    lambda video: (
+                        ', '.join([label.name for label in video.labels]) or ''
                     ),
                 ),
             ],
@@ -412,20 +414,20 @@ class OutputFormatScene(OutputFormat[Scene]):
         super().__init__(
             Scene,
             [
-                ModelField('ID', lambda image: image.id),
+                ModelField('ID', lambda scene: scene.id),
                 ModelField(
                     'Status',
-                    lambda image: str(image.status.value).capitalize(),
+                    lambda scene: str(scene.status.value).capitalize(),
                 ),
                 ModelField(
                     ':glowing_star:',
-                    lambda image: ':glowing_star:' if image.favorite else '',
+                    lambda scene: ':glowing_star:' if scene.favorite else '',
                 ),
-                ModelField('Video ID', lambda image: image.video_id),
-                ModelField('Video title', lambda image: image.video.title),
-                ModelField('Title', lambda image: image.title),
+                ModelField('Video ID', lambda scene: scene.video_id),
+                ModelField('Video title', lambda scene: scene.video.title),
+                ModelField('Title', lambda scene: scene.title),
                 ModelField(
-                    'Effective title', lambda image: image.effective_title
+                    'Effective title', lambda scene: scene.effective_title
                 ),
                 ModelField(
                     'Start', lambda scene: _format_timepoint(scene.start)
@@ -433,14 +435,14 @@ class OutputFormatScene(OutputFormat[Scene]):
                 ModelField('End', lambda scene: _format_timepoint(scene.end)),
                 ModelField(
                     'Labels',
-                    lambda image: (
-                        ', '.join([label.name for label in image.labels]) or ''
+                    lambda scene: (
+                        ', '.join([label.name for label in scene.labels]) or ''
                     ),
                 ),
                 ModelField(
                     'Persons',
-                    lambda image: (
-                        ', '.join([person.name for person in image.persons])
+                    lambda scene: (
+                        ', '.join([person.name for person in scene.persons])
                         or ''
                     ),
                 ),

@@ -1567,6 +1567,22 @@ class DatabaseSql(Database):
             select_callback=select_callback,
         )
 
+    @override
+    def transform_videos(
+        self,
+        transform_fn: Callable[[Video], None],
+        *,
+        specification: VideoSpecification | None = None,
+        select_callback: SelectCallbackVideo | None = None,
+    ) -> list[Video]:
+        """Transform one or more videos."""
+        return self._transform_resources(
+            Video,
+            transform_fn,
+            specification=specification,
+            select_callback=select_callback,
+        )
+
     def _transform_resources[SqlTable: SQLModel](
         self,
         model: type[SqlTable],

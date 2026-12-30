@@ -74,7 +74,7 @@ def test_video_pixel_density_no_bitrate() -> None:
         width=1920,
         height=1080,
         duration=10,
-        fps=30,
+        primary_video_fps=30,
     )
     assert video.pixel_density is None
 
@@ -106,7 +106,7 @@ def test_video_pixel_density_bitrate_and_fps() -> None:
         width=1920,
         height=1080,
         duration=10,
-        fps=30,
+        primary_video_fps=30,
         bitrate_in_bps=8_000_000,
     )
     assert video.pixel_density == approx(0.1286, rel=1e-3, abs=1e-6)
@@ -123,7 +123,7 @@ def test_video_quality_no_bitrate() -> None:
         width=1920,
         height=1080,
         duration=10,
-        fps=30,
+        primary_video_fps=30,
     )
     assert video.quality is None
 
@@ -155,7 +155,7 @@ def test_video_quality_bitrate_and_fps_low() -> None:
         width=1920,
         height=1080,
         duration=10,
-        fps=30,
+        primary_video_fps=30,
         bitrate_in_bps=3_000_000,
     )
     assert video.quality is VideoQuality.LOW
@@ -172,7 +172,7 @@ def test_video_quality_bitrate_and_fps_average() -> None:
         width=1920,
         height=1080,
         duration=10,
-        fps=30,
+        primary_video_fps=30,
         bitrate_in_bps=4_000_000,
     )
     assert video.quality is VideoQuality.AVERAGE
@@ -189,7 +189,7 @@ def test_video_quality_bitrate_and_fps_high() -> None:
         width=1920,
         height=1080,
         duration=10,
-        fps=30,
+        primary_video_fps=30,
         bitrate_in_bps=8_000_000,
     )
     assert video.quality is VideoQuality.HIGH
@@ -206,7 +206,7 @@ def test_video_quality_bitrate_and_fps_very_high() -> None:
         width=1920,
         height=1080,
         duration=10,
-        fps=30,
+        primary_video_fps=30,
         bitrate_in_bps=15_000_000,
     )
     assert video.quality is VideoQuality.VERY_HIGH

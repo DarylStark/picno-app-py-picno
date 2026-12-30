@@ -13,7 +13,7 @@ from rich.table import Table
 from sqlmodel import SQLModel
 
 from picno.exceptions import InvalidFileSizeError
-from picno.model import Image, Label, Person, Scene, Video
+from picno.model import Image, Label, Person, Scene, Video, VideoQuality
 
 
 def _format_timepoint(seconds: float | None) -> str | None:
@@ -274,6 +274,12 @@ class OutputFormatImages(OutputFormat[Image]):
 class OutputFormatVideo(OutputFormat[Video]):
     """Specific output formatter for videos."""
 
+    def _format_quality(self, quality: VideoQuality | None) -> str:
+        """Format the video quality for the output."""
+        if not quality:
+            return ''
+        return quality.value
+
     def __init__(self, console: Console) -> None:
         """Create the correct object."""
         super().__init__(
@@ -298,20 +304,22 @@ class OutputFormatVideo(OutputFormat[Video]):
                 ),
                 ModelField('Width', lambda image: image.width),
                 ModelField('Height', lambda image: image.height),
+                ModelField('FPS', lambda image: image.primary_video_fps),
+                ModelField(
+                    'Duration', lambda image: _format_timepoint(image.duration)
+                ),
                 ModelField('Megapixels', lambda image: image.megapixels),
+                ModelField(
+                    'Quality', lambda image: self._format_quality(image.quality)
+                ),
+                ModelField('Format', lambda image: image.format_long_name),
+                ModelField(
+                    'Video codec', lambda image: image.primary_video_codec
+                ),
+                ModelField('Audio', lambda image: image.primary_audio_codec),
                 ModelField('Datetime', lambda image: image.date or ''),
                 ModelField(
                     'Camera make', lambda image: image.camera_make or ''
-                ),
-                ModelField(
-                    'Camera model', lambda image: image.camera_model or ''
-                ),
-                ModelField(
-                    'Has location',
-                    lambda image: (
-                        image.latitude is not None
-                        and image.longitude is not None
-                    ),
                 ),
                 ModelField(
                     'Has location',

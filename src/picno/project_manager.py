@@ -1,6 +1,8 @@
 """Module with the project manager."""
 
 import hashlib
+import json
+import subprocess
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from enum import Enum
@@ -100,6 +102,7 @@ class ProjectManager:
         self._database: Database = DatabaseSql(self._structure.database_str)
         self._structure.set_sync_ignore_list_to_path()
         self._runner = ExecutorRunner(self._structure)
+        self._ffprobe_installed: bool | None = None
 
     @property
     def database(self) -> Database:
@@ -123,9 +126,139 @@ class ProjectManager:
         sha256_hex = sha256.hexdigest()
         resource.sha256 = sha256_hex
 
+    def _check_if_ffprobe_is_installed(self) -> None:
+        """Check if `ffprobe` is installed."""
+        self._ffprobe_installed = True
+        try:
+            subprocess.run(
+                ['ffprobe'],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except FileNotFoundError:
+            self._ffprobe_installed = False
+
+    def _set_video_format_and_stream_information(self, video: Video) -> None:  # noqa: PLR0912, PLR0915
+        """Set the stream information for the video."""
+        if self._ffprobe_installed is None:
+            self._check_if_ffprobe_is_installed()
+
+        if not self._ffprobe_installed:
+            # FFProbe is not installed, we skip this check
+            # TODO: Give a warning somehow
+            return
+
+        result = subprocess.run(
+            [
+                'ffprobe',
+                '-v',
+                'quiet',
+                '-print_format',
+                'json',
+                '-show_format',
+                '-show_streams',
+                video.physical_file,
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+        data = json.loads(result.stdout)
+
+        if 'format' in data:
+            format: dict = data.get('format', {})
+            bitrate = format.get('bit_rate')
+            if bitrate:
+                bitrate = int(bitrate)
+            video.duration = format.get('duration')
+            video.bitrate_in_bps = bitrate
+            video.format_name = format.get('format_name')
+            video.format_long_name = format.get('format_long_name')
+
+            if 'tags' in data['format']:
+                tags = data['format'].get('tags', {})
+                creation_time = tags.get('creation_time')
+                if creation_time:
+                    video.date = datetime.fromisoformat(creation_time)
+                video.camera_make = tags.get('com.android.model')
+                location = tags.get('location')
+                if location:
+                    splitted = [
+                        field.replace('/', '') for field in location.split('+')
+                    ]
+                    if len(splitted) == 3:
+                        try:
+                            video.latitude = float(splitted[1])
+                            video.longitude = float(splitted[2])
+                        except ValueError:
+                            video.latitude = None
+                            video.longitude = None
+
+        if 'streams' in data:
+            video_streams = data.get('streams', [])
+            streams = {'video': [], 'audio': [], 'data': []}
+            for stream_name in streams:
+                streams[stream_name] = [
+                    stream
+                    for stream in video_streams
+                    if stream.get('codec_type') == stream_name
+                ]
+            streams['other'] = streams[stream_name] = [
+                stream
+                for stream in video_streams
+                if stream.get('codec_type') not in streams
+            ]
+
+            video.video_streams = len(streams['video'])
+            video.audio_streams = len(streams['audio'])
+            video.data_streams = len(streams['data'])
+            video.other_streams = len(streams['other'])
+
+            if len(streams['video']) > 0:
+                primary_streams = [
+                    stream
+                    for stream in streams['video']
+                    if 'disposition' in stream
+                    and stream['disposition'].get('default') == 1
+                ] or streams['video'][0]
+
+                primary_stream = primary_streams[0]
+
+                frame_rate = primary_stream.get('r_frame_rate')
+                if frame_rate:
+                    frame_rate = float(frame_rate.split('/')[0])
+
+                video.primary_video_fps = frame_rate
+                video.primary_video_codec = primary_stream.get('codec_name')
+                video.primary_video_codec_long = primary_stream.get(
+                    'codec_long_name'
+                )
+
+                video.width = primary_stream.get('width', 0)
+                video.height = primary_stream.get('height', 0)
+
+            if len(streams['audio']) > 0:
+                primary_streams = [
+                    stream
+                    for stream in streams['audio']
+                    if 'disposition' in stream
+                    and stream['disposition'].get('default') == 1
+                ] or streams['audio'][0]
+
+                primary_stream = primary_streams[0]
+
+                video.primary_audio_channels = primary_stream.get('channels')
+                video.primary_audio_codec = primary_stream.get('codec_name')
+                video.primary_audio_codec_long = primary_stream.get(
+                    'codec_long_name'
+                )
+
     def set_video_metadata(self, video: Video) -> None:
         """Set the metadata for a Video object."""
         self._set_file_metadata(video)
+        self._set_video_format_and_stream_information(video)
 
     def create_video_object_from_file(self, file: Path) -> Video:
         """Create a video object from a file."""

@@ -276,9 +276,7 @@ class ProjectManager:
 
     def _set_image_exif_data(self, image: Image) -> None:
         """Set the Exif information for a Image object."""
-        with PilImage.open(
-            self._structure.data_folder / image.physical_file
-        ) as img:
+        with PilImage.open(image.physical_file) as img:
             image.width, image.height = img.size
             exif = img.getexif()
             extended = exif.get_ifd(ExifTags.Base.ExifOffset)

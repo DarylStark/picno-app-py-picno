@@ -352,7 +352,7 @@ class Dimensions(SQLModel):
         return (self.width * self.height) / 1_000_000
 
 
-class BaseExifData(BaseModel):
+class BaseMetaData(BaseModel):
     """Base models for exif data.
 
     Contains generic field that are used for video and images.
@@ -366,7 +366,7 @@ class BaseExifData(BaseModel):
     altitude: float | None = None
 
 
-class ImageExifData(BaseExifData):
+class ImageExifData(BaseMetaData):
     """Base model for Exif Data for images."""
 
     lens_model: str | None = None
@@ -375,10 +375,6 @@ class ImageExifData(BaseExifData):
     exposure_time: float | None = None
     iso: int | None = None
     orientation: int | None = 1
-
-
-class VideoExifData(BaseExifData):
-    """Base model for Exif Data for videos."""
 
 
 class Image(
@@ -415,7 +411,7 @@ class VideoQuality(Enum):
 
 
 class Video(
-    VideoExifData,
+    BaseMetaData,
     Dimensions,
     FileResource,
     MediaResource,
@@ -425,13 +421,22 @@ class Video(
     """Model for a video file."""
 
     duration: float | None = None
-    fps: float | None = None
     bitrate_in_bps: int | None = None
-    video_codec: str | None = None
-    audio_coded: str | None = None
-    has_audio: bool = False
-    audio_channels: int | None = None
-    container_format: str | None = None
+    format_name: str | None = None
+    format_long_name: str | None = None
+
+    video_streams: int = 0
+    audio_streams: int = 0
+    data_streams: int = 0
+    other_streams: int = 0
+
+    primary_video_fps: float | None = None
+    primary_video_codec: str | None = None
+    primary_video_codec_long: str | None = None
+
+    primary_audio_channels: int | None = None
+    primary_audio_codec: str | None = None
+    primary_audio_codec_long: str | None = None
 
     scenes: list[Scene] = Relationship(
         back_populates='video',
@@ -454,9 +459,16 @@ class Video(
         - 0.10 - 0.20 = high quality
         -      > 0.20 = very high quality
         """
-        if not self.bitrate_in_bps or not self.fps:
+        if (
+            not self.bitrate_in_bps
+            or not self.primary_video_fps
+            or not self.width
+            or not self.height
+        ):
             return None
-        return self.bitrate_in_bps / (self.width * self.height * self.fps)
+        return self.bitrate_in_bps / (
+            self.width * self.height * self.primary_video_fps
+        )
 
     @computed_field
     @property

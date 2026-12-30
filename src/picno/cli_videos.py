@@ -229,3 +229,23 @@ def exec(
         options=option_dict,
         run_callback=run_callback,
     )
+
+
+@videos.command(
+    name='update-metadata', help='Update the metadata for specific videos'
+)
+@with_filters(filter_generator=filter_gen)
+@with_force_flag()
+@with_sort_field(default_sort='title,id')
+def update_metadata(
+    _sort: list[SortField] | None,
+    _force: bool,
+    _filter: ResourceFilter[Video],
+    ctx: Context,
+) -> None:
+    """Update metadata for specific images."""
+    (_, mgr, db, console) = get_initialized_project(ctx)
+    videos = db.transform_videos(
+        mgr.set_video_metadata, specification=_filter.as_spec()
+    )
+    console.print(f'Update metadata for {len(videos)} images')

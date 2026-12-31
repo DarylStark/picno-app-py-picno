@@ -75,6 +75,7 @@ class OutputFormat[SqlTable: SQLModel](ABC):
             table.add_row(*(str(col.getter(row)) for col in self._fields))
 
         self._console.print(table)
+        self._console.print(f'  [i]Displayed {len(data)} resources\n[/i]')
 
     @abstractmethod
     def _details(self, obj: SqlTable) -> Details:

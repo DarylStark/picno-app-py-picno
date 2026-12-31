@@ -259,4 +259,4 @@ def update_metadata(
             progress_callback=cb_process,
         )
 
-    console.print(f'Update metadata for {len(videos)} images')
+    console.print(f'Update metadata for {len(videos)} videos')

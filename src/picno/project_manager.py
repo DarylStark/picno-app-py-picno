@@ -210,7 +210,10 @@ class ProjectManager:
                 tags = data['format'].get('tags', {})
                 creation_time = tags.get('creation_time')
                 if creation_time:
-                    video.date = datetime.fromisoformat(creation_time)
+                    video_date = datetime.fromisoformat(creation_time)
+                    if video_date.tzinfo is None:
+                        video_date = video_date.replace(tzinfo=UTC)
+                    video.date = video_date
                 video.camera_make = tags.get('com.android.model')
                 location = tags.get('location')
                 if location:
@@ -251,7 +254,7 @@ class ProjectManager:
                     for stream in streams['video']
                     if 'disposition' in stream
                     and stream['disposition'].get('default') == 1
-                ] or streams['video'][0]
+                ] or [streams['video'][0]]
 
                 primary_stream = primary_streams[0]
 
@@ -274,7 +277,7 @@ class ProjectManager:
                     for stream in streams['audio']
                     if 'disposition' in stream
                     and stream['disposition'].get('default') == 1
-                ] or streams['audio'][0]
+                ] or [streams['audio'][0]]
 
                 primary_stream = primary_streams[0]
 

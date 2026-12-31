@@ -1557,6 +1557,7 @@ class DatabaseSql(Database):
         transform_fn: Callable[[Image], None],
         *,
         specification: ImageSpecification | None = None,
+        progress_callback: Callable[[int, int], None] | None = None,
         select_callback: SelectCallbackImage | None = None,
     ) -> list[Image]:
         """Transform one or more images."""
@@ -1564,6 +1565,7 @@ class DatabaseSql(Database):
             Image,
             transform_fn,
             specification=specification,
+            progress_callback=progress_callback,
             select_callback=select_callback,
         )
 
@@ -1573,6 +1575,7 @@ class DatabaseSql(Database):
         transform_fn: Callable[[Video], None],
         *,
         specification: VideoSpecification | None = None,
+        progress_callback: Callable[[int, int], None] | None = None,
         select_callback: SelectCallbackVideo | None = None,
     ) -> list[Video]:
         """Transform one or more videos."""
@@ -1580,6 +1583,7 @@ class DatabaseSql(Database):
             Video,
             transform_fn,
             specification=specification,
+            progress_callback=progress_callback,
             select_callback=select_callback,
         )
 
@@ -1589,6 +1593,7 @@ class DatabaseSql(Database):
         transform_fn: Callable[[SqlTable], None],
         *,
         specification: Specification[SqlTable] | None = None,
+        progress_callback: Callable[[int, int], None] | None = None,
         select_callback: Callable[[Sequence[SqlTable]], bool] | None = None,
         callback_before_updating: bool = False,
     ) -> list[SqlTable]:
@@ -1608,13 +1613,15 @@ class DatabaseSql(Database):
                     'Operation was cancelled by the selection callback.'
                 )
 
-            for resource in resources:
+            for idx, resource in enumerate(resources):
                 transform_fn(resource)
                 if (
                     session.is_modified(resource)
                     and resource not in updated_resources
                 ):
                     updated_resources.append(resource)
+                if progress_callback:
+                    progress_callback(len(resources), idx)
 
             if (
                 select_callback

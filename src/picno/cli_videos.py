@@ -1,5 +1,6 @@
 """Module with the `pico videos` options."""
 
+from rich.progress import Progress
 from typer import Argument, Context, Option, Typer
 
 from picno.cli_filter_arg_generator import CliFilterArgGenerator
@@ -245,7 +246,17 @@ def update_metadata(
 ) -> None:
     """Update metadata for specific images."""
     (_, mgr, db, console) = get_initialized_project(ctx)
-    videos = db.transform_videos(
-        mgr.set_video_metadata, specification=_filter.as_spec()
-    )
+
+    with Progress(console=console) as progress_bar:
+        process_task = progress_bar.add_task('Updating...', total=100)
+
+        def cb_process(total: int, done: int) -> None:
+            progress_bar.update(process_task, total=total, completed=done)
+
+        videos = db.transform_videos(
+            mgr.set_video_metadata,
+            specification=_filter.as_spec(),
+            progress_callback=cb_process,
+        )
+
     console.print(f'Update metadata for {len(videos)} images')

@@ -18,11 +18,7 @@ from .cli_scenes import scenes
 from .cli_videos import videos
 from .exceptions import (
     CallbackAbortedError,
-    CliError,
-    DatabaseError,
-    ExecutorError,
-    FilterError,
-    ProjectError,
+    PicnoError,
     ProjectParseError,
 )
 from .project import Project
@@ -79,18 +75,10 @@ def main() -> None:
     try:
         app()
         sys.exit(0)
-    except CliError as e:
-        err_console.print(f'[red][b]CLI error:[/b][/red] {e}')
     except CallbackAbortedError:
         sys.exit(0)
-    except ExecutorError as e:
-        err_console.print(f'[red][b]Executor error:[/b][/red] {e}')
-    except FilterError as e:
-        err_console.print(f'[red][b]Filter error:[/b][/red] {e}')
-    except ProjectError as e:
-        err_console.print(f'[red][b]Project error:[/b][/red] {e}')
-    except DatabaseError as e:
-        err_console.print(f'[red][b]Database error:[/b][/red] {e}')
-    # except Exception as e:
-    #     err_console.print(f'[red][b]Unknown error:[/b][/red] {e}')
+    except PicnoError as e:
+        err_console.print(f'[red][b]{e.__error_name__} error:[/b][/red] {e}')
+    except Exception as e:
+        err_console.print(f'[red][b]Unknown error:[/b][/red] {e}')
     sys.exit(1)

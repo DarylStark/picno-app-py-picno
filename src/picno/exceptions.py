@@ -4,9 +4,13 @@
 class PicnoError(Exception):
     """Base class for exceptions."""
 
+    __error_name__ = 'Picno'
+
 
 class ExecutorError(PicnoError):
     """Base class for executor errors."""
+
+    __error_name__ = 'Executor'
 
 
 class InvalidExecutorOptionsError(ExecutorError):
@@ -23,6 +27,8 @@ class ExecutorProfileNotFoundError(ExecutorError):
 
 class ProjectError(PicnoError):
     """Base class for project errors."""
+
+    __error_name__ = 'Project'
 
 
 class ImageFileNotFoundError(ProjectError):
@@ -43,6 +49,8 @@ class NotAvailableForManagedError(ProjectError):
 
 class CliError(PicnoError):
     """Base class for CLI errors."""
+
+    __error_name__ = 'CLI'
 
 
 class InvalidArgumentInputError(CliError):
@@ -80,9 +88,13 @@ class InvalidFileSizeError(CliError):
 class DatabaseError(PicnoError):
     """Base class for database errors."""
 
+    __error_name__ = 'Database'
+
 
 class FilterError(PicnoError):
     """Base class for resource-filter errors."""
+
+    __error_name__ = 'Filter'
 
 
 class InvalidFilterValueError(FilterError):

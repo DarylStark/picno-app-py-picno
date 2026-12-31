@@ -47,6 +47,8 @@ def context(
     quiet: bool = Option(default=False, help='Supress output'),
 ) -> None:
     """Default context for all CLI operations."""
+    project_file = project_file.resolve()
+
     if quiet:
         console = Console(
             file=io.StringIO(), force_terminal=False, color_system=None
@@ -60,8 +62,10 @@ def context(
     if project_file.is_file():
         try:
             ctx.obj.manager = ProjectManager(
-                Project.model_validate_json(project_file.read_text())
+                Project.model_validate_json(project_file.read_text()),
+                project_directory=project_file.parent,
             )
+            ctx.call_on_close(ctx.obj.manager.database.close)
         except ValidationError as err:
             raise ProjectParseError(
                 f'Project file "{project_file}" contains invalid data.'

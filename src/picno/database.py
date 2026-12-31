@@ -445,6 +445,7 @@ class Database(ABC):
         transform_fn: Callable[[Image], None],
         *,
         specification: ImageSpecification | None = None,
+        progress_callback: Callable[[int, int], None] | None = None,
         select_callback: SelectCallbackImage | None = None,
     ) -> list[Image]:
         """Transform one or more images."""
@@ -455,6 +456,7 @@ class Database(ABC):
         transform_fn: Callable[[Video], None],
         *,
         specification: VideoSpecification | None = None,
+        progress_callback: Callable[[int, int], None] | None = None,
         select_callback: SelectCallbackVideo | None = None,
     ) -> list[Video]:
         """Transform one or more videos."""

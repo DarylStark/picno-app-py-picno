@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import ExifTags
 from PIL import Image as PilImage
 from PIL.TiffImagePlugin import IFDRational
+from sqlalchemy.engine import make_url
 
 from picno.executor_runner import ExecutorRunner
 from picno.specs_videos import (
@@ -96,9 +97,31 @@ def _parse_exif_datetime(value: str | None) -> datetime | None:
 class ProjectManager:
     """Project class represents a project."""
 
-    def __init__(self, structure: Project) -> None:
+    def __init__(
+        self, structure: Project, project_directory: Path | None = None
+    ) -> None:
         """Set the project."""
         self._structure = structure
+        path_base = (project_directory or Path.cwd()).resolve()
+        if not self._structure.data_folder.is_absolute():
+            self._structure.data_folder = (
+                path_base / self._structure.data_folder
+            ).resolve()
+
+        database_url = make_url(self._structure.database_str)
+        if (
+            database_url.drivername.startswith('sqlite')
+            and database_url.database
+            and database_url.database != ':memory:'
+        ):
+            database_path = Path(database_url.database)
+            if not database_path.is_absolute():
+                self._structure.database_str = str(
+                    database_url.set(
+                        database=str((path_base / database_path).resolve())
+                    )
+                )
+
         self._database: Database = DatabaseSql(self._structure.database_str)
         self._structure.set_sync_ignore_list_to_path()
         self._runner = ExecutorRunner(self._structure)
@@ -109,9 +132,15 @@ class ProjectManager:
         """Property to retrieve the database object."""
         return self._database
 
+    def _resolve_project_file(self, file: Path) -> Path:
+        """Resolve a file path relative to the project's data directory."""
+        if file.is_absolute():
+            return file
+        return self._structure.data_folder / file
+
     def _set_file_metadata(self, resource: FileResource) -> None:
         """Set the metadata for files."""
-        file = resource.physical_file
+        file = self._resolve_project_file(resource.physical_file)
         filestat = file.stat()
         resource.file_size = filestat.st_size
         resource.modified_datetime = datetime.fromtimestamp(
@@ -158,7 +187,7 @@ class ProjectManager:
                 'json',
                 '-show_format',
                 '-show_streams',
-                video.physical_file,
+                self._resolve_project_file(video.physical_file),
             ],
             check=True,
             capture_output=True,
@@ -267,16 +296,19 @@ class ProjectManager:
                 f'Video "{file.resolve()}" is not found'
             )
 
-        video_obj = Video(physical_path=str(file), title=file.stem)
+        video_obj = Video(physical_path=str(file.resolve()), title=file.stem)
 
         # Update metadata
         self.set_video_metadata(video=video_obj)
+        video_obj.physical_file = file
 
         return video_obj
 
     def _set_image_exif_data(self, image: Image) -> None:
         """Set the Exif information for a Image object."""
-        with PilImage.open(image.physical_file) as img:
+        with PilImage.open(
+            self._resolve_project_file(image.physical_file)
+        ) as img:
             image.width, image.height = img.size
             exif = img.getexif()
             extended = exif.get_ifd(ExifTags.Base.ExifOffset)
@@ -318,10 +350,11 @@ class ProjectManager:
                 f'Image "{file.resolve()}" is not found'
             )
 
-        image_obj = Image(physical_path=str(file), title=file.stem)
+        image_obj = Image(physical_path=str(file.resolve()), title=file.stem)
 
         # Update metadata
         self.set_image_metadata(image=image_obj)
+        image_obj.physical_file = file
 
         return image_obj
 

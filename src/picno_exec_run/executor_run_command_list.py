@@ -4,6 +4,8 @@ import subprocess
 from pathlib import Path
 from typing import override
 
+from rich.console import Console
+
 from picno.executor import Executor
 from picno.model import FileResource, Image, Scene, Video
 
@@ -12,10 +14,13 @@ class Run(Executor):
     """Executor to run a command with the media list."""
 
     def __init__(
-        self, base_path: Path, options: dict[str, str] | None = None
+        self,
+        base_path: Path,
+        options: dict[str, str] | None = None,
+        console: Console | None = None,
     ) -> None:
         """Set the options."""
-        super().__init__(base_path=base_path, options=options)
+        super().__init__(base_path=base_path, options=options, console=console)
         self._files: list[Path] = []
 
     @override
@@ -27,13 +32,31 @@ class Run(Executor):
     def start(self) -> None:
         """Start method doesn't do anything."""
 
+    def _show_command(self, cmd_args: list[str]) -> None:
+        """Display the command that is going to be ran."""
+        show = self._options.get('show', 'false')
+        if show.lower() in ('false', 'no'):
+            return
+
+        if self._console:
+            self._console.print('\n  [yellow]Starting command:[/yellow]\n')
+            self._console.print(f'  [b]{cmd_args[0]}[/b]')
+            for arg in cmd_args[1:]:
+                if ' ' in arg:
+                    self._console.print(f'   [i]"{arg}"[/i]')
+                else:
+                    self._console.print(f'   [i]{arg}[/i]')
+            self._console.print()
+
     def _run_in_foreground(self, cmd_args: list[str]) -> None:
         """Run the process in the foreground."""
+        self._show_command(cmd_args)
         subprocess.run(cmd_args, check=True)
 
     def _run_in_background(self, cmd_args: list[str]) -> None:
         """Run the process in the foreground."""
         show_output = self._options.get('show_output', 'false')
+        self._show_command(cmd_args)
         if show_output.lower() in ('false', 'no'):
             subprocess.Popen(
                 cmd_args,

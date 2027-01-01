@@ -3,6 +3,8 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
 
+from rich.console import Console
+
 from picno.exceptions import InvalidExecutorOptionsError
 from picno.model import Image, Scene, Video
 
@@ -11,11 +13,15 @@ class Executor(ABC):
     """Base class for executors."""
 
     def __init__(
-        self, base_path: Path, options: dict[str, str] | None = None
+        self,
+        base_path: Path,
+        options: dict[str, str] | None = None,
+        console: Console | None = None,
     ) -> None:
         """Initialize empty options."""
         self._base_path = base_path
         self._options: dict[str, str] = options or {}
+        self._console = console
         if not self.options_are_valid():
             raise InvalidExecutorOptionsError('Invalid options for executor.')
 

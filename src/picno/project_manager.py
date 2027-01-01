@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import ExifTags
 from PIL import Image as PilImage
 from PIL.TiffImagePlugin import IFDRational
+from rich.console import Console
 from sqlalchemy.engine import make_url
 
 from picno.executor_runner import ExecutorRunner
@@ -633,6 +634,7 @@ class ProjectManager:
             [Sequence[TableResource], str, dict[str, str] | None], bool
         ]
         | None = None,
+        console: Console | None = None,
     ) -> None:
         """Run a executor for images."""
         run = True
@@ -648,5 +650,9 @@ class ProjectManager:
 
         if run:
             self._runner.run_executor(
-                executor, resources=resources, options=options, profile=profile
+                executor,
+                resources=resources,
+                options=options,
+                profile=profile,
+                console=console,
             )

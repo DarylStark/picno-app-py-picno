@@ -229,6 +229,7 @@ def exec(
         profile=profile,
         options=option_dict,
         run_callback=run_callback,
+        console=console,
     )
 
 

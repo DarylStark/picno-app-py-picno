@@ -4,13 +4,17 @@ from collections.abc import Callable, Sequence
 from importlib.metadata import entry_points
 from pathlib import Path
 
+from rich.console import Console
+
 from picno.model import Image, Scene, TableResource, Video
 
 from .exceptions import ExecutorNotFoundError, ExecutorProfileNotFoundError
 from .executor import Executor
 from .project import Project
 
-ExecutorFactory = Callable[[Path, dict[str, str] | None], Executor]
+ExecutorFactory = Callable[
+    [Path, dict[str, str] | None, Console | None], Executor
+]
 
 
 class ExecutorRunner:
@@ -32,13 +36,16 @@ class ExecutorRunner:
         return None
 
     def _get_executor(
-        self, name: str, options: dict[str, str] | None = None
+        self,
+        name: str,
+        options: dict[str, str] | None = None,
+        console: Console | None = None,
     ) -> Executor:
         """Configure a executor or give a error when it's not found."""
         executor_factory = self._find_executor_factory(name)
         if not executor_factory:
             raise ExecutorNotFoundError(f'Executor "{name}" is not registered.')
-        return executor_factory(self._structure.data_folder, options)
+        return executor_factory(self._structure.data_folder, options, console)
 
     def get_options_for_executor(
         self,
@@ -72,13 +79,14 @@ class ExecutorRunner:
         *,
         profile: str | None = None,
         options: dict[str, str] | None = None,
+        console: Console | None = None,
     ) -> None:
         """Run a executor for the given items."""
         merged_options = self.get_options_for_executor(
             name, options=options, profile=profile
         )
 
-        executor = self._get_executor(name, merged_options)
+        executor = self._get_executor(name, merged_options, console=console)
         executor.start()
 
         for resource in resources:

@@ -1,174 +1,39 @@
 ---
-icon: lucide/rocket
+icon: lucide/images
 ---
 
-# Get started
+# Picno
 
-For full documentation visit [zensical.org](https://zensical.org/docs/).
+Picno is a lightweight media catalog for keeping track of images and videos.
+It brings useful details about a collection together, so media is easier to
+find, understand, and manage.
 
-## Commands
+Picno keeps a catalog of media and its metadata, and lets you organize items
+with labels, favorites, and statuses. People can be associated with images and
+video scenes, while scenes can also carry titles and timepoints. Flexible
+filters help narrow a collection to the items that matter.
 
-- [`zensical new`][new] - Create a new project
-- [`zensical serve`][serve] - Start local web server
-- [`zensical build`][build] - Build your site
+Picno is built around local projects and a command-line interface. It gives
+personal media collections a clear, searchable structure.
 
-## Examples
+## Available interfaces
 
-### Admonitions
+Right now, Picno is available only through a command-line interface. A REST
+API and a web frontend are planned for the future; neither is available yet.
 
-> Go to [documentation](https://zensical.org/docs/authoring/admonitions/)
+## Project types
 
-!!! note
+Picno distinguishes between unmanaged and managed projects. Today, only
+unmanaged projects are implemented.
 
-    This is a **note** admonition. Use it to provide helpful information.
+In an **unmanaged project**, Picno indexes media in folders you already have.
+Your files stay where they are, and you are responsible for choosing filenames
+and organizing them into any subfolders you want. Picno catalogs the files
+without requiring a particular folder or naming structure.
 
-!!! warning
+**Managed projects** are planned for the future but are not available yet. A
+managed project will move images and videos into a location managed by Picno
+and give them filenames intended for the application, rather than meaningful
+names for people to read.
 
-    This is a **warning** admonition. Be careful!
-
-### Details
-
-> Go to [documentation](https://zensical.org/docs/authoring/admonitions/#collapsible-blocks)
-
-??? info "Click to expand for more info"
-
-    This content is hidden until you click to expand it.
-    Great for FAQs or long explanations.
-
-## Code Blocks
-
-> Go to [documentation](https://zensical.org/docs/authoring/code-blocks/)
-
-``` python hl_lines="2" title="Code blocks"
-def greet(name):
-    print(f'Hello, {name}!')  # (1)!
-
-
-greet('Python')
-```
-
-1.  > Go to [documentation](https://zensical.org/docs/authoring/code-blocks/#code-annotations)
-
-    Code annotations allow to attach notes to lines of code.
-
-Code can also be highlighted inline: `#!python print("Hello, Python!")`.
-
-## Content tabs
-
-> Go to [documentation](https://zensical.org/docs/authoring/content-tabs/)
-
-=== "Python"
-
-    ``` python
-    print('Hello from Python!')
-    ```
-
-=== "Rust"
-
-    ``` rs
-    println!("Hello from Rust!");
-    ```
-
-## Diagrams
-
-> Go to [documentation](https://zensical.org/docs/authoring/diagrams/)
-
-``` mermaid
-graph LR
-  A[Start] --> B{Error?};
-  B -->|Yes| C[Hmm...];
-  C --> D[Debug];
-  D --> B;
-  B ---->|No| E[Yay!];
-```
-
-## Footnotes
-
-> Go to [documentation](https://zensical.org/docs/authoring/footnotes/)
-
-Here's a sentence with a footnote.[^1]
-
-Hover it, to see a tooltip.
-
-## Formatting
-
-> Go to [documentation](https://zensical.org/docs/authoring/formatting/)
-
-- ==This was marked (highlight)==
-- ^^This was inserted (underline)^^
-- ~~This was deleted (strikethrough)~~
-- H~2~O
-- A^T^A
-- ++ctrl+alt+del++
-
-## Icons, Emojis
-
-> Go to [documentation](https://zensical.org/docs/authoring/icons-emojis/)
-
-- :sparkles: `:sparkles:`
-- :rocket: `:rocket:`
-- :tada: `:tada:`
-- :memo: `:memo:`
-- :eyes: `:eyes:`
-
-## Maths
-
-> Go to [documentation](https://zensical.org/docs/authoring/math/)
-
-$$
-\cos x=\sum_{k=0}^{\infty}\frac{(-1)^k}{(2k)!}x^{2k}
-$$
-
-!!! warning "Needs configuration"
-
-    Note that MathJax is included via a `script` tag on this page and is not
-    configured in the generated default configuration to avoid including it
-    in a pages that do not need it. See the documentation for details on how
-    to configure it on all your pages if they are more Maths-heavy than these
-    simple starter pages.
-
-<script id="MathJax-script" src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
-
-<script>
-  window.MathJax = {
-    tex: {
-      inlineMath: [["\\(", "\\)"]],
-      displayMath: [["\\[", "\\]"]],
-      processEscapes: true,
-      processEnvironments: true
-    },
-    options: {
-      ignoreHtmlClass: ".*|",
-      processHtmlClass: "arithmatex"
-    }
-  };
-
-  document$.subscribe(() => {
-    MathJax.startup.output.clearCache()
-    MathJax.typesetClear()
-    MathJax.texReset()
-    MathJax.typesetPromise()
-  })
-</script>
-
-## Task Lists
-
-> Go to [documentation](https://zensical.org/docs/authoring/lists/#using-task-lists)
-
-- [x] Install Zensical
-- [x] Configure `zensical.toml`
-- [x] Write amazing documentation
-- [ ] Deploy anywhere
-
-## Tooltips
-
-> Go to [documentation](https://zensical.org/docs/authoring/tooltips/)
-
-[Hover me][example]
-
-[^1]: This is the footnote.
-
-[build]: https://zensical.org/docs/usage/build/
-[example]: https://example.com "I'm a tooltip!"
-[new]: https://zensical.org/docs/usage/new/
-[serve]: https://zensical.org/docs/usage/preview/
+See [Future plans](future.md) for more about the features planned for Picno.

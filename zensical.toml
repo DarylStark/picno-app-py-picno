@@ -6,13 +6,30 @@ site_author = "Daryl Stark"
 
 copyright = "Copyright &copy; 2027 Daryl Stark"
 
-repo_url = "https://github.com/darylstark/picno-app-pypicno"
+repo_url = "https://github.com/darylstark/picno-app-py-picno"
 # repo_name = "user/repo"
 # edit_uri = "edit/main/docs/"
 
 nav = [
   { "Get started" = "index.md" },
-  { "Markdown in 5min" = "markdown.md" },
+  { "Guides" = [
+    { "Filters" = "cli/filters.md" },
+    { "Global CLI options" = "guides/cli-options.md" },
+    { "Project file" = "guides/project-file.md" },
+    { "Executors" = "guides/executors.md" },
+  ] },
+  { "CLI commands" = [
+    { "Project command" = "cli/project.md" },
+    { "Media command" = "cli/media.md" },
+    { "Images command" = "cli/images.md" },
+    { "Videos command" = "cli/videos.md" },
+    { "Scenes command" = "cli/scenes.md" },
+    { "Labels command" = "cli/labels.md" },
+    { "Persons command" = "cli/persons.md" },
+  ] },
+  { "Future" = [
+    { "Planned features" = "future.md" },
+  ] },
 ]
 
 # extra_css = ["stylesheets/extra.css"]
